@@ -1,0 +1,540 @@
+using System;
+using System.ComponentModel;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using AvaloniaEdit.Document;
+using AvaloniaEdit.Highlighting;
+using Fluorite_Eye.Models;
+using Fluorite_Eye.ViewModels;
+
+namespace Fluorite_Eye.Views;
+
+public partial class MainWindow : Window
+{
+    private static readonly StringComparer FilePathComparer =
+        OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
+    private readonly GridLength _islandGap;
+    private MainViewModel? _viewModel;
+    private EditorDocument? _editorDocument;
+    private bool _operationInProgress;
+    private bool _canClose;
+    private int _untitledCount;
+    private GridLength _projectWidth = new(252);
+    private GridLength _outputHeight = new(172);
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        _islandGap = WorkspaceLayout.ColumnDefinitions[1].Width;
+        Editor.Options.HighlightCurrentLine = true;
+        Editor.TextArea.TextView.CurrentLineBackground = (IBrush)this.FindResource("EditorLineBrush")!;
+        Editor.TextArea.TextView.CurrentLineBorder = new Pen(Brushes.Transparent);
+        Editor.TextArea.SelectionBrush = (IBrush)this.FindResource("EditorSelectionBrush")!;
+        Editor.TextArea.CaretBrush = (IBrush)this.FindResource("AccentBrush")!;
+        Editor.TextArea.Caret.PositionChanged += (_, _) => UpdateCaretStatus();
+        DataContextChanged += OnDataContextChanged;
+        Opened += (_, _) => Editor.TextArea.Focus();
+        Closing += OnWindowClosing;
+        EditorTabs.AddHandler(PointerReleasedEvent, OnTabPointerReleased, RoutingStrategies.Bubble,
+            handledEventsToo: true);
+        AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Tunnel);
+    }
+
+    private void OnDataContextChanged(object? sender, EventArgs e)
+    {
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged -= OnViewModelChanged;
+        }
+
+        _viewModel = DataContext as MainViewModel;
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged += OnViewModelChanged;
+            ShowDocument(_viewModel.ActiveDocument);
+            ApplyPanelVisibility();
+        }
+    }
+
+    private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(MainViewModel.ActiveDocument):
+                ShowDocument(_viewModel!.ActiveDocument);
+                break;
+            case nameof(MainViewModel.IsProjectVisible):
+            case nameof(MainViewModel.IsOutputVisible):
+                ApplyPanelVisibility();
+                break;
+        }
+    }
+
+    private void ShowDocument(EditorDocument? document)
+    {
+        if (ReferenceEquals(_editorDocument, document))
+        {
+            return;
+        }
+
+        if (_editorDocument is { } previous)
+        {
+            previous.CaretOffset = Editor.CaretOffset;
+            previous.HorizontalOffset = Editor.HorizontalOffset;
+            previous.VerticalOffset = Editor.VerticalOffset;
+            previous.PropertyChanged -= OnDocumentChanged;
+        }
+
+        _editorDocument = document;
+        Editor.Document = document?.Document ?? new TextDocument();
+        UpdateDocumentPresentation();
+        UpdateCaretStatus();
+
+        if (document is not null)
+        {
+            document.PropertyChanged += OnDocumentChanged;
+            Editor.CaretOffset = Math.Min(document.CaretOffset, document.Document.TextLength);
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (ReferenceEquals(_editorDocument, document))
+                {
+                    Editor.ScrollToHorizontalOffset(document.HorizontalOffset);
+                    Editor.ScrollToVerticalOffset(document.VerticalOffset);
+                }
+            }, DispatcherPriority.Loaded);
+        }
+    }
+
+    private void OnDocumentChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(EditorDocument.Name))
+        {
+            UpdateDocumentPresentation();
+        }
+    }
+
+    private void UpdateDocumentPresentation()
+    {
+        var extension = _editorDocument?.Extension.ToLowerInvariant() ?? "";
+        var highlighting = HighlightingManager.Instance.GetDefinitionByExtension(extension == ".axaml" ? ".xaml" : extension);
+        Editor.SyntaxHighlighting = highlighting;
+        FileTypeStatus.Text = extension switch
+        {
+            ".cs" => "C#",
+            ".axaml" or ".xaml" => "XAML",
+            "" => "Текст",
+            _ => highlighting?.Name ?? extension[1..].ToUpperInvariant()
+        };
+    }
+
+    private void UpdateCaretStatus()
+    {
+        if (_editorDocument is not null)
+        {
+            var caret = Editor.TextArea.Caret;
+            CaretStatus.Text = $"Строка {caret.Line}, столбец {caret.Column}";
+        }
+    }
+
+    private void ApplyPanelVisibility()
+    {
+        var projectColumn = WorkspaceLayout.ColumnDefinitions[0];
+        var showProject = _viewModel!.IsProjectVisible;
+        if (ProjectPane.IsVisible != showProject)
+        {
+            if (!showProject && projectColumn.ActualWidth > 0)
+            {
+                _projectWidth = new GridLength(projectColumn.ActualWidth);
+            }
+
+            ProjectPane.IsVisible = ProjectSplitter.IsVisible = showProject;
+            projectColumn.MinWidth = showProject ? 150 : 0;
+            projectColumn.Width = showProject ? _projectWidth : new GridLength(0);
+            WorkspaceLayout.ColumnDefinitions[1].Width = showProject ? _islandGap : new GridLength(0);
+        }
+
+        var outputRow = OutputLayout.RowDefinitions[2];
+        var showOutput = _viewModel.IsOutputVisible;
+        if (OutputPane.IsVisible != showOutput)
+        {
+            if (!showOutput && outputRow.ActualHeight > 0)
+            {
+                _outputHeight = new GridLength(outputRow.ActualHeight);
+            }
+
+            OutputPane.IsVisible = OutputSplitter.IsVisible = showOutput;
+            outputRow.MinHeight = showOutput ? 80 : 0;
+            outputRow.Height = showOutput ? _outputHeight : new GridLength(0);
+            OutputLayout.RowDefinitions[1].Height = showOutput ? _islandGap : new GridLength(0);
+        }
+    }
+
+    private void OnNewFile(object? sender, RoutedEventArgs e)
+    {
+        if (_operationInProgress)
+        {
+            return;
+        }
+
+        var document = new EditorDocument($"Без имени {++_untitledCount}");
+        _viewModel!.Documents.Add(document);
+        ActivateDocument(document);
+    }
+
+    private async void OnOpenFiles(object? sender, RoutedEventArgs e) => await RunFileOperationAsync(async () =>
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Открыть файл",
+            AllowMultiple = true
+        });
+
+        foreach (var file in files)
+        {
+            using (file)
+            {
+                try
+                {
+                    await OpenDocumentAsync(GetLocalPath(file));
+                }
+                catch (Exception error) when (IsFileError(error))
+                {
+                    _viewModel!.Status = $"{file.Name} — {error.Message}";
+                }
+            }
+        }
+    });
+
+    private async void OnOpenFolder(object? sender, RoutedEventArgs e) => await RunFileOperationAsync(async () =>
+    {
+        var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Открыть папку проекта"
+        });
+
+        if (folders.FirstOrDefault() is { } folder)
+        {
+            using (folder)
+            {
+                _viewModel!.OpenProject(GetLocalPath(folder));
+                _viewModel.Status = $"Открыта папка {_viewModel.ProjectName}";
+            }
+        }
+    });
+
+    private async void OnProjectItemDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Source is Visual source &&
+            (source as TreeViewItem ?? source.FindAncestorOfType<TreeViewItem>())?.DataContext is ProjectNode { IsFile: true } node)
+        {
+            e.Handled = true;
+            await OpenProjectFileAsync(node);
+        }
+    }
+
+    private async void OnProjectItemKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && ProjectTree.SelectedItem is ProjectNode { IsFile: true } node)
+        {
+            e.Handled = true;
+            await OpenProjectFileAsync(node);
+        }
+    }
+
+    private Task OpenProjectFileAsync(ProjectNode node) => RunFileOperationAsync(async () =>
+    {
+        if (node.IsExample)
+        {
+            var documents = _viewModel!.Documents;
+            var example = documents.FirstOrDefault(document => document.FilePath is null && document.Name == node.Name);
+            if (example is null)
+            {
+                example = MainViewModel.CreateExampleDocument();
+                documents.Add(example);
+            }
+
+            ActivateDocument(example);
+        }
+        else if (node.Path is { } path)
+        {
+            await OpenDocumentAsync(path);
+        }
+    });
+
+    private async Task OpenDocumentAsync(string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        var document = _viewModel!.Documents.FirstOrDefault(item => FilePathComparer.Equals(item.FilePath, fullPath));
+        if (document is null)
+        {
+            document = await EditorDocument.OpenAsync(fullPath);
+            _viewModel.Documents.Add(document);
+        }
+
+        ActivateDocument(document);
+        _viewModel.Status = $"Открыт файл {document.Name}";
+    }
+
+    private void ActivateDocument(EditorDocument document)
+    {
+        _viewModel!.ActiveDocument = document;
+        Editor.TextArea.Focus();
+    }
+
+    private async void OnSave(object? sender, RoutedEventArgs e) => await SaveActiveAsync();
+    private async void OnSaveAs(object? sender, RoutedEventArgs e) => await SaveActiveAsync(saveAs: true);
+
+    private Task SaveActiveAsync(bool saveAs = false) => RunFileOperationAsync(async () =>
+    {
+        if (_viewModel!.ActiveDocument is { } document)
+        {
+            await SaveDocumentAsync(document, saveAs);
+        }
+    });
+
+    private async Task<bool> SaveDocumentAsync(EditorDocument document, bool saveAs = false)
+    {
+        var path = document.FilePath;
+        var choosePath = saveAs || path is null;
+        if (choosePath)
+        {
+            using var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Сохранить файл",
+                SuggestedFileName = document.Name,
+                ShowOverwritePrompt = true
+            });
+
+            if (file is null)
+            {
+                return false;
+            }
+
+            path = Path.GetFullPath(GetLocalPath(file));
+            if (_viewModel!.Documents.Any(item => item != document && FilePathComparer.Equals(item.FilePath, path)))
+            {
+                _viewModel.Status = "Этот файл уже открыт в другой вкладке";
+                return false;
+            }
+        }
+
+        await document.SaveAsync(path!);
+        _viewModel!.Status = $"Сохранён файл {document.Name}";
+        if (choosePath)
+        {
+            _viewModel.ProjectRoots[0].Refresh();
+        }
+
+        return true;
+    }
+
+    private void OnTabPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (e.InitialPressMouseButton == MouseButton.Left && e.Source is Visual source &&
+            source is not Button && source.FindAncestorOfType<Button>() is null &&
+            (source as ListBoxItem ?? source.FindAncestorOfType<ListBoxItem>())?.DataContext is EditorDocument document &&
+            ReferenceEquals(document, _editorDocument))
+        {
+            Editor.TextArea.Focus();
+        }
+    }
+
+    private async void OnCloseTab(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: EditorDocument document })
+        {
+            await CloseDocumentAsync(document);
+        }
+    }
+
+    private async void OnCloseActiveTab(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel!.ActiveDocument is { } document)
+        {
+            await CloseDocumentAsync(document);
+        }
+    }
+
+    private Task CloseDocumentAsync(EditorDocument document) => RunFileOperationAsync(async () =>
+    {
+        var documents = _viewModel!.Documents;
+        if (!await ConfirmCloseAsync(document))
+        {
+            return;
+        }
+
+        if (_viewModel.ActiveDocument == document)
+        {
+            var index = documents.IndexOf(document);
+            _viewModel.ActiveDocument = documents.Count switch
+            {
+                1 => null,
+                _ when index + 1 < documents.Count => documents[index + 1],
+                _ => documents[index - 1]
+            };
+        }
+
+        documents.Remove(document);
+        Editor.TextArea.Focus();
+    });
+
+    private async void OnWindowClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (_canClose)
+        {
+            return;
+        }
+
+        if (_operationInProgress)
+        {
+            e.Cancel = true;
+            return;
+        }
+
+        var modified = _viewModel?.Documents.Where(document => document.IsModified).ToArray();
+        if (modified is not { Length: > 0 })
+        {
+            return;
+        }
+
+        e.Cancel = true;
+        await RunFileOperationAsync(async () =>
+        {
+            foreach (var document in modified)
+            {
+                if (!await ConfirmCloseAsync(document))
+                {
+                    return;
+                }
+            }
+
+            _canClose = true;
+            Close();
+        });
+    }
+
+    private async Task<bool> ConfirmCloseAsync(EditorDocument document)
+    {
+        if (!document.IsModified)
+        {
+            return true;
+        }
+
+        var dialog = new Window
+        {
+            Title = "Несохранённые изменения",
+            SizeToContent = SizeToContent.WidthAndHeight,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            CanResize = false,
+            ShowInTaskbar = false,
+            Background = (IBrush)this.FindResource("PanelBrush")!,
+            Foreground = (IBrush)this.FindResource("TextBrush")!
+        };
+        var save = new Button { Content = "Сохранить", IsDefault = true };
+        var discard = new Button { Content = "Закрыть без сохранения" };
+        var cancel = new Button { Content = "Отмена", IsCancel = true };
+        save.Click += (_, _) => dialog.Close(CloseDecision.Save);
+        discard.Click += (_, _) => dialog.Close(CloseDecision.Discard);
+        cancel.Click += (_, _) => dialog.Close(CloseDecision.Cancel);
+        var buttons = new StackPanel
+        {
+            Orientation = Avalonia.Layout.Orientation.Horizontal,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+            Spacing = 8,
+            Children = { cancel, discard, save }
+        };
+        dialog.Content = new StackPanel
+        {
+            Margin = new Thickness(18),
+            Spacing = 16,
+            Children =
+            {
+                new TextBlock { Text = $"Сохранить изменения в «{document.Name}»?", MaxWidth = 470, TextWrapping = TextWrapping.Wrap },
+                buttons
+            }
+        };
+
+        return await dialog.ShowDialog<CloseDecision>(this) switch
+        {
+            CloseDecision.Save => await SaveDocumentAsync(document) && !document.IsModified,
+            CloseDecision.Discard => true,
+            _ => false
+        };
+    }
+
+    private void OnRefreshProject(object? sender, RoutedEventArgs e) => _viewModel!.ProjectRoots[0].Refresh();
+    private void OnToggleProject(object? sender, RoutedEventArgs e) => _viewModel!.IsProjectVisible = !_viewModel.IsProjectVisible;
+    private void OnToggleOutput(object? sender, RoutedEventArgs e) => _viewModel!.IsOutputVisible = !_viewModel.IsOutputVisible;
+    private void OnUndo(object? sender, RoutedEventArgs e) => Editor.Undo();
+    private void OnRedo(object? sender, RoutedEventArgs e) => Editor.Redo();
+
+    private void OnShortcut(object? sender, KeyEventArgs e)
+    {
+        var command = (e.KeyModifiers, e.Key) switch
+        {
+            (KeyModifiers.Control, Key.N) => (Action)(() => OnNewFile(this, e)),
+            (KeyModifiers.Control, Key.O) => () => OnOpenFiles(this, e),
+            (KeyModifiers.Control | KeyModifiers.Alt, Key.O) => () => OnOpenFolder(this, e),
+            (KeyModifiers.Control, Key.S) => () => OnSave(this, e),
+            (KeyModifiers.Control | KeyModifiers.Alt, Key.S) => () => OnSaveAs(this, e),
+            (KeyModifiers.Control, Key.W) => () => OnCloseActiveTab(this, e),
+            (KeyModifiers.Alt, Key.D1) => () => OnToggleProject(this, e),
+            (KeyModifiers.Alt, Key.D4) => () => OnToggleOutput(this, e),
+            (KeyModifiers.None, Key.F10) when _viewModel!.HasActiveDocument => () => _viewModel.RunCodeCommand.Execute(null),
+            _ => null
+        };
+
+        if (command is not null)
+        {
+            e.Handled = true;
+            command();
+        }
+    }
+
+    private async Task RunFileOperationAsync(Func<Task> operation)
+    {
+        if (_operationInProgress)
+        {
+            return;
+        }
+
+        _operationInProgress = true;
+        try
+        {
+            await operation();
+        }
+        catch (Exception error) when (IsFileError(error))
+        {
+            _viewModel!.Status = error.Message;
+        }
+        finally
+        {
+            _operationInProgress = false;
+        }
+    }
+
+    private static string GetLocalPath(IStorageItem item) =>
+        item.TryGetLocalPath() ?? throw new IOException("Файлы должны находиться в локальной файловой системе.");
+
+    private static bool IsFileError(Exception error) =>
+        error is IOException or UnauthorizedAccessException or DecoderFallbackException or EncoderFallbackException;
+
+    private enum CloseDecision
+    {
+        Cancel,
+        Save,
+        Discard
+    }
+}

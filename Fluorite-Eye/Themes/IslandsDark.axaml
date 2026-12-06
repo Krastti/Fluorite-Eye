@@ -1,0 +1,26 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <GridLength x:Key="IslandGap">8</GridLength>
+    <CornerRadius x:Key="IslandRadius">11</CornerRadius>
+
+    <SolidColorBrush x:Key="ChromeBrush" Color="#2B2E37" />
+    <SolidColorBrush x:Key="PanelBrush" Color="#242730" />
+    <SolidColorBrush x:Key="EditorBrush" Color="#1E2027" />
+    <SolidColorBrush x:Key="IslandBorderBrush" Color="#3B3F4A" />
+    <SolidColorBrush x:Key="DividerBrush" Color="#333743" />
+    <SolidColorBrush x:Key="HoverBrush" Color="#363B49" />
+    <SolidColorBrush x:Key="SelectedBrush" Color="#394460" />
+    <SolidColorBrush x:Key="SelectedBorderBrush" Color="#6677A8" />
+
+    <SolidColorBrush x:Key="TextBrush" Color="#E4E7F1" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#B0B7C7" />
+    <SolidColorBrush x:Key="LineNumberBrush" Color="#838DA4" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#B3C1FF" />
+    <SolidColorBrush x:Key="BrandBrush" Color="#8CE9C5" />
+    <SolidColorBrush x:Key="BrandInkBrush" Color="#193631" />
+    <SolidColorBrush x:Key="RunBrush" Color="#25443E" />
+    <SolidColorBrush x:Key="RunHoverBrush" Color="#32574E" />
+    <SolidColorBrush x:Key="RunHintBrush" Color="#ACCABF" />
+    <SolidColorBrush x:Key="EditorLineBrush" Color="#282D39" />
+    <SolidColorBrush x:Key="EditorSelectionBrush" Color="#414F78" />
+</ResourceDictionary>

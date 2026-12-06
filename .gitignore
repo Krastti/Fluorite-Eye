@@ -1,0 +1,28 @@
+# .NET build and test outputs
+[Bb]in/
+[Oo]bj/
+[Tt]est[Rr]esults/
+artifacts/
+*.binlog
+
+# Local IDE settings
+.idea/
+.vs/
+*.user
+*.suo
+*.sln.iml
+*.DotSettings.user
+
+# Local tools and credentials
+.codegraph/
+.agents/
+.codex/
+.aws/
+.env
+.env.*
+!.env.example
+
+# OS files and unused Avalonia template icon
+.DS_Store
+Thumbs.db
+/Fluorite-Eye/Assets/avalonia-logo.ico

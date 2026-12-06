@@ -1,0 +1,345 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Fluorite_Eye.ViewModels"
+        xmlns:models="using:Fluorite_Eye.Models"
+        xmlns:views="using:Fluorite_Eye.Views"
+        x:Class="Fluorite_Eye.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Fluorite Eye" Width="1232" Height="790" MinWidth="760" MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource ChromeBrush}" Foreground="{DynamicResource TextBrush}"
+        FontSize="13">
+
+    <Window.Resources>
+        <StreamGeometry x:Key="FolderIcon">M1.5,4 L6.5,4 8.3,6 L14.5,6 14.5,13 L1.5,13 Z</StreamGeometry>
+        <StreamGeometry x:Key="FileIcon">M4,1.5 L9.5,1.5 13,5 L13,14.5 4,14.5 Z M9,1.5 L9,5.5 13,5.5</StreamGeometry>
+        <StreamGeometry x:Key="TerminalIcon">M1.5,3 L14.5,3 14.5,13 1.5,13 Z M4,6 L6,8 4,10 M8,10 L11,10</StreamGeometry>
+        <StreamGeometry x:Key="HideIcon">M3,8 L13,8</StreamGeometry>
+        <StreamGeometry x:Key="CloseIcon">M4,4 L12,12 M12,4 L4,12</StreamGeometry>
+        <StreamGeometry x:Key="RefreshIcon">M13.5,6 A5.8,5.8 0 1 0 13.2,10.5 M13.5,2.5 L13.5,6.5 9.5,6.5</StreamGeometry>
+        <StreamGeometry x:Key="ClearIcon">M4,5 L5,14 11,14 12,5 M2,4 L14,4 M6,4 L6,2 10,2 10,4 M7,7 L7,11 M9,7 L9,11</StreamGeometry>
+        <StreamGeometry x:Key="PlayIcon">M4,2 L13,8 4,14 Z</StreamGeometry>
+    </Window.Resources>
+
+    <Window.Styles>
+        <Style Selector="Button.chrome, ToggleButton.chrome">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.chrome:pointerover /template/ ContentPresenter, ToggleButton.chrome:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        </Style>
+        <Style Selector="ToggleButton.chrome:checked /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SelectedBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="Button.chrome.run">
+            <Setter Property="Background" Value="{DynamicResource RunBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource BrandBrush}" />
+            <Setter Property="Padding" Value="11,6" />
+        </Style>
+        <Style Selector="Button.chrome.run:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource RunHoverBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource BrandBrush}" />
+        </Style>
+        <Style Selector="PathIcon.outline">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+        </Style>
+        <Style Selector="Path.glyph">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="Stretch" Value="None" />
+            <Setter Property="StrokeThickness" Value="1.25" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+            <Setter Property="Stroke" Value="{DynamicResource MutedBrush}" />
+        </Style>
+        <Style Selector="Path.glyph.folder, Path.glyph.file, ToggleButton.chrome:checked Path.glyph">
+            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="Button.chrome:disabled">
+            <Setter Property="Opacity" Value="0.35" />
+        </Style>
+        <Style Selector="ListBox.editor-tabs ListBoxItem:pointerover Border.tab-surface">
+            <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+        </Style>
+        <Style Selector="ListBox.editor-tabs ListBoxItem:selected Border.tab-surface">
+            <Setter Property="Background" Value="{DynamicResource SelectedBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SelectedBorderBrush}" />
+        </Style>
+        <Style Selector="Border.island">
+            <Setter Property="BorderBrush" Value="{DynamicResource IslandBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource IslandRadius}" />
+        </Style>
+        <Style Selector="GridSplitter.island-gap">
+            <Setter Property="Background" Value="{DynamicResource ChromeBrush}" />
+        </Style>
+        <Style Selector="GridSplitter.island-gap:pointerover, GridSplitter.island-gap:dragging">
+            <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+        </Style>
+        <Style Selector="TreeViewItem">
+            <Setter Property="IsExpanded" Value="{ReflectionBinding IsExpanded, Mode=TwoWay}" />
+        </Style>
+        <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot">
+            <Setter Property="Background" Value="{DynamicResource SelectedBrush}" />
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="52,*,28">
+        <Border>
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto" Margin="12,0" ColumnSpacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Border Background="{DynamicResource BrandBrush}" Width="29" Height="29" CornerRadius="8">
+                        <Path Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center"
+                              Fill="{DynamicResource BrandInkBrush}" Data="M2,2 H14 V5 H5 V7 H11 V10 H5 V14 H2 Z" />
+                    </Border>
+                    <TextBlock Text="Fluorite Eye" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <Menu Grid.Column="1" Background="Transparent" VerticalAlignment="Center">
+                    <MenuItem Header="_Файл">
+                        <MenuItem Header="Новый файл" InputGesture="Ctrl+N" Click="OnNewFile" />
+                        <MenuItem Header="Открыть файл…" InputGesture="Ctrl+O" Click="OnOpenFiles" />
+                        <MenuItem Header="Открыть папку…" InputGesture="Ctrl+Alt+O" Click="OnOpenFolder" />
+                        <Separator />
+                        <MenuItem Header="Сохранить" InputGesture="Ctrl+S" Click="OnSave"
+                                  IsEnabled="{Binding HasActiveDocument}" />
+                        <MenuItem Header="Сохранить как…" InputGesture="Ctrl+Alt+S" Click="OnSaveAs"
+                                  IsEnabled="{Binding HasActiveDocument}" />
+                        <MenuItem Header="Закрыть вкладку" InputGesture="Ctrl+W" Click="OnCloseActiveTab"
+                                  IsEnabled="{Binding HasActiveDocument}" />
+                    </MenuItem>
+                    <MenuItem Header="_Правка">
+                        <MenuItem Header="Отменить" InputGesture="Ctrl+Z" Click="OnUndo"
+                                  IsEnabled="{Binding HasActiveDocument}" />
+                        <MenuItem Header="Повторить" InputGesture="Ctrl+Y" Click="OnRedo"
+                                  IsEnabled="{Binding HasActiveDocument}" />
+                    </MenuItem>
+                    <MenuItem Header="_Вид">
+                        <MenuItem Header="Панель проекта" InputGesture="Alt+1" Click="OnToggleProject" />
+                        <MenuItem Header="Панель вывода" InputGesture="Alt+4" Click="OnToggleOutput" />
+                    </MenuItem>
+                </Menu>
+
+                <Border Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource DividerBrush}"
+                        BorderThickness="1" CornerRadius="7" Padding="9,5" MaxWidth="260">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <Path Classes="glyph" Data="{StaticResource FolderIcon}" Stroke="{DynamicResource AccentBrush}" />
+                        <TextBlock Text="{Binding ProjectName}" TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource MutedBrush}" />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                    <Button Classes="chrome" Click="OnOpenFolder" ToolTip.Tip="Открыть папку (Ctrl+Alt+O)"
+                            AutomationProperties.Name="Открыть папку">
+                        <Path Classes="glyph" Data="{StaticResource FolderIcon}" />
+                    </Button>
+                    <Button Classes="chrome run" Command="{Binding RunCodeCommand}"
+                            ToolTip.Tip="Показать текст текущего файла в панели вывода (F10)">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Classes="outline" Data="{StaticResource PlayIcon}" Width="12" Height="12" />
+                            <TextBlock Text="Пробный запуск" FontWeight="SemiBold" />
+                            <TextBlock Text="F10" Foreground="{DynamicResource RunHintBrush}" FontSize="11" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1" ColumnDefinitions="48,*" Margin="0,0,8,0">
+            <Border>
+                <DockPanel Margin="6,4" LastChildFill="False">
+                    <ToggleButton DockPanel.Dock="Top" Classes="chrome" Width="34" Height="34"
+                                  IsChecked="{Binding IsProjectVisible, Mode=TwoWay}"
+                                  ToolTip.Tip="Проект (Alt+1)" AutomationProperties.Name="Проект">
+                        <Path Classes="glyph" Data="{StaticResource FolderIcon}" />
+                    </ToggleButton>
+                    <ToggleButton DockPanel.Dock="Bottom" Classes="chrome" Width="34" Height="34"
+                                  IsChecked="{Binding IsOutputVisible, Mode=TwoWay}"
+                                  ToolTip.Tip="Вывод (Alt+4)" AutomationProperties.Name="Вывод">
+                        <Path Classes="glyph" Data="{StaticResource TerminalIcon}" />
+                    </ToggleButton>
+                </DockPanel>
+            </Border>
+
+            <Grid x:Name="OutputLayout" Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" MinHeight="140" />
+                    <RowDefinition Height="{StaticResource IslandGap}" />
+                    <RowDefinition Height="172" MinHeight="80" />
+                </Grid.RowDefinitions>
+                <Grid x:Name="WorkspaceLayout">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="252" MinWidth="150" />
+                        <ColumnDefinition Width="{StaticResource IslandGap}" />
+                        <ColumnDefinition Width="*" MinWidth="290" />
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="ProjectPane" Classes="island" Background="{DynamicResource PanelBrush}">
+                        <Grid RowDefinitions="41,*">
+                            <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1">
+                                <Grid ColumnDefinitions="*,Auto,Auto" Margin="13,0,6,0">
+                                    <TextBlock Text="Проект" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <Button Grid.Column="1" Classes="chrome" Click="OnRefreshProject"
+                                            IsEnabled="{Binding CanRefreshProject}"
+                                            ToolTip.Tip="Обновить дерево" AutomationProperties.Name="Обновить дерево">
+                                        <Path Classes="glyph" Data="{StaticResource RefreshIcon}" />
+                                    </Button>
+                                    <Button Grid.Column="2" Classes="chrome" Click="OnToggleProject"
+                                            ToolTip.Tip="Скрыть проект" AutomationProperties.Name="Скрыть проект">
+                                        <Path Classes="glyph" Data="{StaticResource HideIcon}" />
+                                    </Button>
+                                </Grid>
+                            </Border>
+                            <TreeView x:Name="ProjectTree" Grid.Row="1" ItemsSource="{Binding ProjectRoots}"
+                                      Padding="6,7" Background="Transparent" DoubleTapped="OnProjectItemDoubleTapped"
+                                      KeyDown="OnProjectItemKeyDown">
+                                <TreeView.ItemTemplate>
+                                    <TreeDataTemplate DataType="{x:Type models:ProjectNode}" ItemsSource="{Binding Children}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8" MinHeight="25">
+                                            <Path Classes="glyph folder" Data="{StaticResource FolderIcon}"
+                                                  IsVisible="{Binding IsFolder}"
+                                                  VerticalAlignment="Center" />
+                                            <Path Classes="glyph file" Data="{StaticResource FileIcon}"
+                                                  IsVisible="{Binding IsFile}"
+                                                  VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center"
+                                                       ToolTip.Tip="{Binding Path}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </TreeDataTemplate>
+                                </TreeView.ItemTemplate>
+                            </TreeView>
+                        </Grid>
+                    </Border>
+
+                    <GridSplitter x:Name="ProjectSplitter" Grid.Column="1" Classes="island-gap"
+                                  ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" />
+
+                    <Border Grid.Column="2" Classes="island" Background="{DynamicResource EditorBrush}">
+                        <Grid RowDefinitions="44,28,*">
+                            <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1">
+                                <ListBox x:Name="EditorTabs" Classes="editor-tabs" ItemsSource="{Binding Documents}"
+                                         SelectedItem="{Binding ActiveDocument, Mode=TwoWay}" Background="Transparent"
+                                         Padding="6,5" BorderThickness="0" AutoScrollToSelectedItem="True"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                         ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                                    <ListBox.ItemContainerTheme>
+                                        <ControlTheme TargetType="ListBoxItem">
+                                            <Setter Property="Template">
+                                                <ControlTemplate>
+                                                    <ContentPresenter Name="PART_ContentPresenter"
+                                                                      Content="{TemplateBinding Content}"
+                                                                      ContentTemplate="{TemplateBinding ContentTemplate}" />
+                                                </ControlTemplate>
+                                            </Setter>
+                                        </ControlTheme>
+                                    </ListBox.ItemContainerTheme>
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type models:EditorDocument}">
+                                            <Border Classes="tab-surface" MinWidth="128" Height="33" Margin="0,0,4,0"
+                                                    CornerRadius="7" BorderThickness="1"
+                                                    ToolTip.Tip="{Binding Location}">
+                                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0,5,0">
+                                                    <Path Classes="glyph file" Data="{StaticResource FileIcon}" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding Name}" MaxWidth="164" TextTrimming="CharacterEllipsis"
+                                                               VerticalAlignment="Center" />
+                                                    <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentBrush}"
+                                                             IsVisible="{Binding IsModified}" />
+                                                    <Button Classes="chrome" Padding="3" Click="OnCloseTab"
+                                                            ToolTip.Tip="Закрыть вкладку" AutomationProperties.Name="Закрыть вкладку">
+                                                        <Path Classes="glyph" Data="{StaticResource CloseIcon}" />
+                                                    </Button>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Border>
+                            <Border Grid.Row="1" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1">
+                                <TextBlock Margin="14,0" VerticalAlignment="Center" FontSize="12"
+                                           Text="{Binding ActiveDocument.Location}" TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource MutedBrush}" />
+                            </Border>
+                            <views:CodeEditor x:Name="Editor" Grid.Row="2" IsVisible="{Binding HasActiveDocument}"
+                                             ShowLineNumbers="True" FontFamily="monospace" FontSize="14"
+                                             Padding="0,11,0,0" Margin="1,0,2,3" Background="Transparent"
+                                             Foreground="{DynamicResource TextBrush}"
+                                             LineNumbersForeground="{DynamicResource LineNumberBrush}" LineNumbersMargin="12,0,9,0"
+                                             HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" />
+
+                            <StackPanel Grid.Row="2" IsVisible="{Binding !HasActiveDocument}"
+                                        HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+                                <TextBlock Text="Откройте или создайте файл" FontSize="17" FontWeight="SemiBold"
+                                           HorizontalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
+                                    <Button Classes="chrome" Content="Открыть файл…" Click="OnOpenFiles" />
+                                    <Button Classes="chrome" Content="Новый файл" Click="OnNewFile" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <GridSplitter x:Name="OutputSplitter" Grid.Row="1" Classes="island-gap"
+                              ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" />
+
+                <Border x:Name="OutputPane" Grid.Row="2" Classes="island" Background="{DynamicResource PanelBrush}">
+                    <Grid RowDefinitions="38,*">
+                        <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1">
+                            <Grid ColumnDefinitions="*,Auto,Auto" Margin="13,0,6,0">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <Path Classes="glyph" Data="{StaticResource TerminalIcon}" Stroke="{DynamicResource AccentBrush}" />
+                                    <TextBlock Text="Вывод" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="chrome" Command="{Binding ClearOutputCommand}"
+                                        ToolTip.Tip="Очистить вывод" AutomationProperties.Name="Очистить вывод">
+                                    <Path Classes="glyph" Data="{StaticResource ClearIcon}" />
+                                </Button>
+                                <Button Grid.Column="2" Classes="chrome" Click="OnToggleOutput"
+                                        ToolTip.Tip="Скрыть вывод" AutomationProperties.Name="Скрыть вывод">
+                                    <Path Classes="glyph" Data="{StaticResource HideIcon}" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                        <TextBox Grid.Row="1" Text="{Binding Output, Mode=OneWay}" PlaceholderText="Здесь появится вывод пробного запуска."
+                                 AcceptsReturn="True" IsReadOnly="True" TextWrapping="NoWrap"
+                                 Padding="13,8" BorderThickness="0" CornerRadius="7" FontFamily="monospace" FontSize="13"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                 Margin="5,4,5,5" Background="{DynamicResource EditorBrush}"
+                                 Foreground="{DynamicResource TextBrush}" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <Border Grid.Row="2" Padding="12,0">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="18">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Ellipse Fill="{DynamicResource BrandBrush}" Width="6" Height="6" />
+                    <TextBlock Text="{Binding Status}" ToolTip.Tip="{Binding Status}" TextTrimming="CharacterEllipsis"
+                               FontSize="12" Foreground="{DynamicResource MutedBrush}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center"
+                            IsVisible="{Binding HasActiveDocument}" TextElement.Foreground="{DynamicResource MutedBrush}">
+                    <TextBlock x:Name="CaretStatus" FontSize="12" />
+                    <TextBlock Text="{Binding ActiveDocument.EncodingName}" FontSize="12" />
+                    <TextBlock x:Name="FileTypeStatus" FontSize="12" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

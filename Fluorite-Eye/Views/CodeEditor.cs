@@ -1,0 +1,53 @@
+using System;
+using Avalonia.Media;
+using AvaloniaEdit;
+using AvaloniaEdit.Highlighting;
+using AvaloniaEdit.Rendering;
+
+namespace Fluorite_Eye.Views;
+
+public sealed class CodeEditor : TextEditor
+{
+    protected override Type StyleKeyOverride => typeof(TextEditor);
+
+    protected override IVisualLineTransformer CreateColorizer(IHighlightingDefinition definition) =>
+        new DarkColorizer(definition);
+
+    private sealed class DarkColorizer(IHighlightingDefinition definition) : HighlightingColorizer(definition)
+    {
+        private static readonly IBrush Comment = Brush.Parse("#9994AE");
+        private static readonly IBrush String = Brush.Parse("#9DDFC1");
+        private static readonly IBrush Keyword = Brush.Parse("#C3B1FF");
+        private static readonly IBrush Method = Brush.Parse("#9CCAF4");
+        private static readonly IBrush Literal = Brush.Parse("#F4C59E");
+        private static readonly IBrush Punctuation = Brush.Parse("#CBC5DB");
+
+        protected override void ApplyColorToElement(VisualLineElement element, HighlightingColor color)
+        {
+            base.ApplyColorToElement(element, color);
+
+            var name = color.Name?.ToLowerInvariant() ?? "";
+            var brush = name switch
+            {
+                _ when name.Contains("comment") => Comment,
+                "stringinterpolation" or "punctuation" => Punctuation,
+                _ when name.Contains("string") || name is "char" or "character" => String,
+                _ when name.Contains("number") || name.Contains("digit") ||
+                       name is "truefalse" or "booleanconstants" => Literal,
+                _ when name.Contains("keyword") || name is "visibility" or "modifiers" or "preprocessor" => Keyword,
+                _ when color.Foreground is not null => Method,
+                _ => null
+            };
+
+            if (brush is not null)
+            {
+                element.TextRunProperties.SetForegroundBrush(brush);
+            }
+
+            if (color.Background is not null)
+            {
+                element.BackgroundBrush = null;
+            }
+        }
+    }
+}
