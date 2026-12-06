@@ -47,6 +47,7 @@ public partial class MainWindow : Window
         Editor.TextArea.SelectionBrush = (IBrush)this.FindResource("EditorSelectionBrush")!;
         Editor.TextArea.CaretBrush = (IBrush)this.FindResource("AccentBrush")!;
         Editor.TextArea.Caret.PositionChanged += (_, _) => UpdateCaretStatus();
+        Editor.SyntaxDiagnosticsChanged += (_, _) => UpdateProblems();
         DataContextChanged += OnDataContextChanged;
         Opened += (_, _) => Editor.TextArea.Focus();
         Closing += OnWindowClosing;
@@ -151,6 +152,60 @@ public partial class MainWindow : Window
             "" => "Текст",
             _ => highlighting?.Name ?? extension[1..].ToUpperInvariant()
         };
+        UpdateProblems();
+    }
+
+    private void UpdateProblems()
+    {
+        var document = _editorDocument;
+        var isMini = document is not null &&
+                     string.Equals(document.Extension, MiniLanguage.Extension, StringComparison.OrdinalIgnoreCase);
+        var problems = isMini
+            ? Editor.SyntaxErrors.Select(error =>
+            {
+                var location = Editor.Document.GetLocation(error.Offset);
+                return new MiniProblem(error.Offset, location.Line, location.Column, error.Message);
+            }).ToArray()
+            : [];
+        ProblemsList.ItemsSource = problems;
+        ProblemsList.IsVisible = problems.Length != 0;
+        ProblemsFile.Text = isMini ? document!.Name : null;
+        ProblemsFile.IsVisible = isMini;
+        ProblemsStatus.IsVisible = problems.Length == 0;
+        ProblemsStatus.Text = !isMini ? "Откройте файл MiniLang (.mini)."
+            : Editor.IsCheckingSyntax ? "Проверка синтаксиса…"
+            : "Синтаксических ошибок нет.";
+    }
+
+    private void OnProblemTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Source is Visual source &&
+            (source as ListBoxItem ?? source.FindAncestorOfType<ListBoxItem>())?.DataContext is MiniProblem problem)
+        {
+            GoToProblem(problem);
+        }
+    }
+
+    private void OnProblemKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && ProblemsList.SelectedItem is MiniProblem problem)
+        {
+            e.Handled = true;
+            GoToProblem(problem);
+        }
+    }
+
+    private void GoToProblem(MiniProblem problem)
+    {
+        if (!ProblemsList.Items.Contains(problem))
+        {
+            return;
+        }
+
+        Editor.Select(problem.Offset, 0);
+        Editor.CaretOffset = problem.Offset;
+        Editor.ScrollTo(problem.Line, problem.Column);
+        Editor.TextArea.Focus();
     }
 
     private void UpdateCaretStatus()
@@ -411,6 +466,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        OutputTab.IsSelected = true;
         await viewModel.RunCodeAsync(document, _windowLifetime.Token);
     }
 
@@ -595,7 +651,20 @@ public partial class MainWindow : Window
 
     private void OnRefreshProject(object? sender, RoutedEventArgs e) => _viewModel!.ProjectRoots[0].Refresh();
     private void OnToggleProject(object? sender, RoutedEventArgs e) => _viewModel!.IsProjectVisible = !_viewModel.IsProjectVisible;
-    private void OnToggleOutput(object? sender, RoutedEventArgs e) => _viewModel!.IsOutputVisible = !_viewModel.IsOutputVisible;
+    private void OnToggleOutput(object? sender, RoutedEventArgs e) => ToggleBottomTab(OutputTab);
+    private void OnToggleProblems(object? sender, RoutedEventArgs e) => ToggleBottomTab(ProblemsTab);
+    private void OnHideBottomPanel(object? sender, RoutedEventArgs e) => _viewModel!.IsOutputVisible = false;
+
+    private void ToggleBottomTab(TabItem tab)
+    {
+        var show = !_viewModel!.IsOutputVisible || !tab.IsSelected;
+        if (show)
+        {
+            tab.IsSelected = true;
+        }
+
+        _viewModel.IsOutputVisible = show;
+    }
     private void OnUndo(object? sender, RoutedEventArgs e) => Editor.Undo();
     private void OnRedo(object? sender, RoutedEventArgs e) => Editor.Redo();
 
@@ -611,6 +680,7 @@ public partial class MainWindow : Window
             (KeyModifiers.Control, Key.W) => () => OnCloseActiveTab(this, e),
             (KeyModifiers.Alt, Key.D1) => () => OnToggleProject(this, e),
             (KeyModifiers.Alt, Key.D4) => () => OnToggleOutput(this, e),
+            (KeyModifiers.Alt, Key.D6) => () => OnToggleProblems(this, e),
             (KeyModifiers.None, Key.F10) when _viewModel?.HasActiveDocument == true => () => OnRunCode(this, e),
             _ => null
         };

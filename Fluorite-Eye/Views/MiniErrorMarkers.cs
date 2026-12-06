@@ -38,6 +38,9 @@ internal sealed class MiniErrorMarkers : IBackgroundRenderer
     }
 
     public KnownLayer Layer => KnownLayer.Selection;
+    internal IReadOnlyList<MiniSyntaxError> Errors => _errors;
+    internal bool IsChecking => _pending is not null;
+    internal event EventHandler? DiagnosticsChanged;
 
     public void SetEnabled(bool enabled)
     {
@@ -73,11 +76,11 @@ internal sealed class MiniErrorMarkers : IBackgroundRenderer
     private void ScheduleCheck()
     {
         _pending?.Cancel();
+        _pending = _document is null ? null : new CancellationTokenSource();
         SetErrors([]);
-        if (_document is { } document)
+        if (_document is { } document && _pending is { } pending)
         {
-            _pending = new CancellationTokenSource();
-            _ = CheckAsync(document, _pending);
+            _ = CheckAsync(document, pending);
         }
     }
 
@@ -91,6 +94,7 @@ internal sealed class MiniErrorMarkers : IBackgroundRenderer
             var errors = await Task.Run(() => MiniSyntaxChecker.Check(snapshot, token), token);
             if (!token.IsCancellationRequested)
             {
+                _pending = null;
                 SetErrors(errors);
             }
         }
@@ -110,14 +114,14 @@ internal sealed class MiniErrorMarkers : IBackgroundRenderer
 
     private void SetErrors(IReadOnlyList<MiniSyntaxError> errors)
     {
-        if (_errors.Count == 0 && errors.Count == 0)
+        if (_errors.Count != 0 || errors.Count != 0)
         {
-            return;
+            _errors = errors;
+            SetTooltip(null);
+            _view.InvalidateLayer(Layer);
         }
 
-        _errors = errors;
-        SetTooltip(null);
-        _view.InvalidateLayer(Layer);
+        DiagnosticsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void Draw(TextView textView, DrawingContext drawingContext)

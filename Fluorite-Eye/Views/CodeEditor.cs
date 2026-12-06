@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using Avalonia.Media;
 using AvaloniaEdit;
 using AvaloniaEdit.Highlighting;
 using AvaloniaEdit.Rendering;
+using Fluorite_Eye.Services;
 
 namespace Fluorite_Eye.Views;
 
@@ -15,6 +17,14 @@ public sealed class CodeEditor : TextEditor
     {
         _miniSupport = new MiniEditorSupport(TextArea);
         _miniErrors = new MiniErrorMarkers(TextArea);
+    }
+
+    internal IReadOnlyList<MiniSyntaxError> SyntaxErrors => _miniErrors.Errors;
+    internal bool IsCheckingSyntax => _miniErrors.IsChecking;
+    internal event EventHandler? SyntaxDiagnosticsChanged
+    {
+        add => _miniErrors.DiagnosticsChanged += value;
+        remove => _miniErrors.DiagnosticsChanged -= value;
     }
 
     internal void EnableMiniSupport(bool enabled)

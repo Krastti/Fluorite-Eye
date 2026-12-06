@@ -126,6 +126,7 @@
                     <MenuItem Header="_Вид">
                         <MenuItem Header="Панель проекта" InputGesture="Alt+1" Click="OnToggleProject" />
                         <MenuItem Header="Панель вывода" InputGesture="Alt+4" Click="OnToggleOutput" />
+                        <MenuItem Header="Проблемы" InputGesture="Alt+6" Click="OnToggleProblems" />
                     </MenuItem>
                 </Menu>
 
@@ -166,7 +167,7 @@
                     </ToggleButton>
                     <ToggleButton DockPanel.Dock="Bottom" Classes="chrome" Width="34" Height="34"
                                   IsChecked="{Binding IsOutputVisible, Mode=TwoWay}"
-                                  ToolTip.Tip="Вывод (Alt+4)" AutomationProperties.Name="Вывод">
+                                  ToolTip.Tip="Нижняя панель" AutomationProperties.Name="Нижняя панель">
                         <Path Classes="glyph" Data="{StaticResource TerminalIcon}" />
                     </ToggleButton>
                 </DockPanel>
@@ -298,29 +299,58 @@
                               ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" />
 
                 <Border x:Name="OutputPane" Grid.Row="2" Classes="island" Background="{DynamicResource PanelBrush}">
-                    <Grid RowDefinitions="38,*">
-                        <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1">
-                            <Grid ColumnDefinitions="*,Auto,Auto" Margin="13,0,6,0">
-                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                    <Path Classes="glyph" Data="{StaticResource TerminalIcon}" Stroke="{DynamicResource AccentBrush}" />
-                                    <TextBlock Text="Вывод" FontWeight="SemiBold" />
-                                </StackPanel>
-                                <Button Grid.Column="1" Classes="chrome" Command="{Binding ClearOutputCommand}"
-                                        ToolTip.Tip="Очистить вывод" AutomationProperties.Name="Очистить вывод">
-                                    <Path Classes="glyph" Data="{StaticResource ClearIcon}" />
-                                </Button>
-                                <Button Grid.Column="2" Classes="chrome" Click="OnToggleOutput"
-                                        ToolTip.Tip="Скрыть вывод" AutomationProperties.Name="Скрыть вывод">
-                                    <Path Classes="glyph" Data="{StaticResource HideIcon}" />
-                                </Button>
-                            </Grid>
-                        </Border>
-                        <TextBox Grid.Row="1" Text="{Binding Output, Mode=OneWay}" PlaceholderText="Здесь появится вывод пробного запуска."
-                                 AcceptsReturn="True" IsReadOnly="True" TextWrapping="NoWrap"
-                                 Padding="13,8" BorderThickness="0" CornerRadius="7" FontFamily="monospace" FontSize="13"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                 Margin="5,4,5,5" Background="{DynamicResource EditorBrush}"
-                                 Foreground="{DynamicResource TextBrush}" />
+                    <Grid>
+                        <TabControl SelectedIndex="0" Margin="5,0,5,5">
+                            <TabItem x:Name="OutputTab" Header="Вывод">
+                                <TextBox Text="{Binding Output, Mode=OneWay}"
+                                         PlaceholderText="Здесь появится вывод пробного запуска."
+                                         AcceptsReturn="True" IsReadOnly="True" TextWrapping="NoWrap"
+                                         Padding="13,8" BorderThickness="0" CornerRadius="7" FontFamily="monospace" FontSize="13"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                         Background="{DynamicResource EditorBrush}" Foreground="{DynamicResource TextBrush}" />
+                            </TabItem>
+                            <TabItem x:Name="ProblemsTab" Header="Проблемы">
+                                <Border Background="{DynamicResource EditorBrush}" CornerRadius="7">
+                                    <Grid RowDefinitions="Auto,*">
+                                        <TextBlock x:Name="ProblemsFile" IsVisible="False"
+                                                   Margin="12,7,12,4" TextTrimming="CharacterEllipsis"
+                                                   FontSize="12" Foreground="{DynamicResource MutedBrush}" />
+                                        <TextBlock x:Name="ProblemsStatus" Grid.Row="1" Margin="12,5"
+                                                   Text="Откройте файл MiniLang (.mini)."
+                                                   Foreground="{DynamicResource MutedBrush}" />
+                                        <ListBox x:Name="ProblemsList" Grid.Row="1" Background="Transparent"
+                                                 IsVisible="False" AutomationProperties.Name="Синтаксические ошибки MiniLang"
+                                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                 Tapped="OnProblemTapped" KeyDown="OnProblemKeyDown">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate x:DataType="models:MiniProblem">
+                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"
+                                                          ToolTip.Tip="{Binding Message}">
+                                                        <TextBlock Text="{Binding Location}"
+                                                                   Foreground="{DynamicResource AccentBrush}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Message}"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   Foreground="{DynamicResource TextBrush}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </Grid>
+                                </Border>
+                            </TabItem>
+                        </TabControl>
+                        <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right"
+                                    VerticalAlignment="Top" Margin="0,3,6,0">
+                            <Button Classes="chrome" Command="{Binding ClearOutputCommand}"
+                                    IsVisible="{Binding #OutputTab.IsSelected}"
+                                    ToolTip.Tip="Очистить вывод" AutomationProperties.Name="Очистить вывод">
+                                <Path Classes="glyph" Data="{StaticResource ClearIcon}" />
+                            </Button>
+                            <Button Classes="chrome" Click="OnHideBottomPanel"
+                                    ToolTip.Tip="Скрыть нижнюю панель" AutomationProperties.Name="Скрыть нижнюю панель">
+                                <Path Classes="glyph" Data="{StaticResource HideIcon}" />
+                            </Button>
+                        </StackPanel>
                     </Grid>
                 </Border>
             </Grid>
