@@ -144,11 +144,11 @@
                             AutomationProperties.Name="Открыть папку">
                         <Path Classes="glyph" Data="{StaticResource FolderIcon}" />
                     </Button>
-                    <Button Classes="chrome run" Command="{Binding RunCodeCommand}"
-                            ToolTip.Tip="Показать текст текущего файла в панели вывода (F10)">
+                    <Button Classes="chrome run" Click="OnRunCode" IsEnabled="{Binding CanRun}"
+                            ToolTip.Tip="Запустить текущий файл в MiniLang (F10)">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <PathIcon Classes="outline" Data="{StaticResource PlayIcon}" Width="12" Height="12" />
-                            <TextBlock Text="Пробный запуск" FontWeight="SemiBold" />
+                            <TextBlock Text="Запуск" FontWeight="SemiBold" />
                             <TextBlock Text="F10" Foreground="{DynamicResource RunHintBrush}" FontSize="11" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
@@ -334,10 +334,21 @@
                                FontSize="12" Foreground="{DynamicResource MutedBrush}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center"
-                            IsVisible="{Binding HasActiveDocument}" TextElement.Foreground="{DynamicResource MutedBrush}">
-                    <TextBlock x:Name="CaretStatus" FontSize="12" />
-                    <TextBlock Text="{Binding ActiveDocument.EncodingName}" FontSize="12" />
-                    <TextBlock x:Name="FileTypeStatus" FontSize="12" />
+                            TextElement.Foreground="{DynamicResource MutedBrush}">
+                    <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center"
+                                IsVisible="{Binding HasActiveDocument}">
+                        <TextBlock x:Name="CaretStatus" FontSize="12" />
+                        <TextBlock Text="{Binding ActiveDocument.EncodingName}" FontSize="12" />
+                        <TextBlock x:Name="FileTypeStatus" FontSize="12" />
+                    </StackPanel>
+                    <Button x:Name="InterpreterSelector" Classes="chrome" Click="OnShowInterpreters" Padding="8,2"
+                            ToolTip.Tip="{Binding InterpreterPath}" AutomationProperties.Name="Интерпретатор MiniLang">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{Binding InterpreterLabel}" FontSize="12" MaxWidth="200"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="▾" FontSize="12" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>

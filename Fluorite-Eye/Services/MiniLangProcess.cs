@@ -1,0 +1,103 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Fluorite_Eye.Services;
+
+internal static class MiniLangProcess
+{
+    internal static async Task<string> ReadLabelAsync(string path)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        try
+        {
+            var directory = Path.GetDirectoryName(path)!;
+            var result = await ExecuteAsync(path, "--version", directory, timeout.Token);
+            var version = result.StandardOutput.Trim();
+            if (result.ExitCode == 0 && version.Length <= 80 && !version.Contains('\n')
+                && version.StartsWith("MiniLang ", StringComparison.OrdinalIgnoreCase))
+            {
+                return version;
+            }
+
+            // Старые сборки принимают --version за имя исходного файла.
+            await CheckScriptAsync(path, timeout.Token);
+            if (result.ExitCode == 0 && version.Length is > 0 and <= 80 && !version.Contains('\n'))
+            {
+                return $"MiniLang {version}";
+            }
+
+            var label = Path.GetFileName(directory);
+            if (label == "bin")
+            {
+                label = Directory.GetParent(directory)?.Name;
+            }
+
+            return $"MiniLang ({(string.IsNullOrEmpty(label) ? Path.GetFileName(path) : label)})";
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+        {
+            throw new TimeoutException("Истекло время проверки MiniLang.");
+        }
+    }
+
+    private static async Task CheckScriptAsync(string executable, CancellationToken cancellationToken)
+    {
+        var directory = Directory.CreateTempSubdirectory("fluorite-minilang-");
+        try
+        {
+            var path = Path.Combine(directory.FullName, "check.mini");
+            var marker = Guid.NewGuid().ToString("N");
+            await File.WriteAllTextAsync(path, $"print \"{marker}\"\n", cancellationToken);
+            var result = await ExecuteAsync(executable, path, directory.FullName, cancellationToken);
+            if (result.ExitCode != 0 || result.StandardOutput.Trim() != marker)
+            {
+                throw new IOException("Выбранный файл не смог выполнить проверочный скрипт MiniLang.");
+            }
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    internal static async Task<Result> ExecuteAsync(
+        string executable, string argument, string workingDirectory, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var startInfo = new ProcessStartInfo(executable)
+        {
+            WorkingDirectory = workingDirectory,
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true
+        };
+        startInfo.ArgumentList.Add(argument);
+
+        using var process = Process.Start(startInfo)
+            ?? throw new IOException("Не удалось запустить интерпретатор.");
+        using var stopProcess = cancellationToken.Register(() =>
+        {
+            try
+            {
+                process.Kill(entireProcessTree: true);
+            }
+            catch (InvalidOperationException) when (process.HasExited)
+            {
+                // Процесс успел завершиться до отмены.
+            }
+        });
+        process.StandardInput.Close();
+        var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
+        var errors = process.StandardError.ReadToEndAsync(cancellationToken);
+        await Task.WhenAll(output, errors, process.WaitForExitAsync(cancellationToken));
+        cancellationToken.ThrowIfCancellationRequested();
+        return new Result(process.ExitCode, await output, await errors);
+    }
+
+    internal sealed record Result(int ExitCode, string StandardOutput, string StandardError);
+}

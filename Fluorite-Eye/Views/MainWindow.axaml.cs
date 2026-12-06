@@ -3,9 +3,11 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -25,6 +27,7 @@ public partial class MainWindow : Window
         OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
     private readonly GridLength _islandGap;
+    private readonly CancellationTokenSource _windowLifetime = new();
     private MainViewModel? _viewModel;
     private EditorDocument? _editorDocument;
     private bool _operationInProgress;
@@ -46,6 +49,11 @@ public partial class MainWindow : Window
         DataContextChanged += OnDataContextChanged;
         Opened += (_, _) => Editor.TextArea.Focus();
         Closing += OnWindowClosing;
+        Closed += (_, _) =>
+        {
+            _windowLifetime.Cancel();
+            _windowLifetime.Dispose();
+        };
         EditorTabs.AddHandler(PointerReleasedEvent, OnTabPointerReleased, RoutingStrategies.Bubble,
             handledEventsToo: true);
         AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Tunnel);
@@ -296,6 +304,107 @@ public partial class MainWindow : Window
     private async void OnSave(object? sender, RoutedEventArgs e) => await SaveActiveAsync();
     private async void OnSaveAs(object? sender, RoutedEventArgs e) => await SaveActiveAsync(saveAs: true);
 
+    private void OnShowInterpreters(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is not { } viewModel || _operationInProgress)
+        {
+            return;
+        }
+
+        var menu = new MenuFlyout { Placement = PlacementMode.TopEdgeAlignedRight };
+        foreach (var interpreter in viewModel.Interpreters)
+        {
+            var item = new MenuItem
+            {
+                Header = interpreter.Label,
+                ToggleType = MenuItemToggleType.Radio,
+                IsChecked = interpreter == viewModel.SelectedInterpreter
+            };
+            ToolTip.SetTip(item, interpreter.Path);
+            item.Click += async (_, _) => await RunFileOperationAsync(() =>
+            {
+                viewModel.SelectInterpreter(interpreter);
+                return Task.CompletedTask;
+            });
+            menu.Items.Add(item);
+        }
+
+        if (menu.Items.Count > 0)
+        {
+            menu.Items.Add(new Separator());
+        }
+
+        var add = new MenuItem { Header = "Добавить интерпретатор…" };
+        add.Click += OnAddInterpreter;
+        menu.Items.Add(add);
+        menu.ShowAt(InterpreterSelector);
+    }
+
+    private async void OnAddInterpreter(object? sender, RoutedEventArgs e) => await RunFileOperationAsync(async () =>
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Выбрать исполняемый файл MiniLang",
+            AllowMultiple = false
+        });
+        if (files.FirstOrDefault() is not { } file)
+        {
+            return;
+        }
+
+        using (file)
+        {
+            try
+            {
+                await _viewModel!.AddInterpreterAsync(GetLocalPath(file));
+            }
+            catch (Exception error) when (error is Win32Exception or TimeoutException)
+            {
+                _viewModel!.Status = $"Не удалось проверить интерпретатор: {error.Message}";
+            }
+        }
+    });
+
+    private async void OnRunCode(object? sender, RoutedEventArgs e)
+    {
+        if (_operationInProgress || _viewModel is not { CanRun: true, ActiveDocument: { } document } viewModel)
+        {
+            return;
+        }
+
+        if (!string.Equals(document.Extension, ".mini", StringComparison.OrdinalIgnoreCase))
+        {
+            viewModel.Status = "Для запуска откройте файл .mini.";
+            return;
+        }
+
+        if (viewModel.SelectedInterpreter is null)
+        {
+            viewModel.Status = "Выберите интерпретатор MiniLang.";
+            OnShowInterpreters(InterpreterSelector, e);
+            return;
+        }
+
+        var ready = document.FilePath is not null && !document.IsModified;
+        if (!ready)
+        {
+            await RunFileOperationAsync(async () => ready = await SaveDocumentAsync(document));
+        }
+
+        if (!ready)
+        {
+            return;
+        }
+
+        if (!string.Equals(document.Extension, ".mini", StringComparison.OrdinalIgnoreCase))
+        {
+            viewModel.Status = "Для запуска сохраните файл с расширением .mini.";
+            return;
+        }
+
+        await viewModel.RunCodeAsync(document, _windowLifetime.Token);
+    }
+
     private Task SaveActiveAsync(bool saveAs = false) => RunFileOperationAsync(async () =>
     {
         if (_viewModel!.ActiveDocument is { } document)
@@ -492,7 +601,7 @@ public partial class MainWindow : Window
             (KeyModifiers.Control, Key.W) => () => OnCloseActiveTab(this, e),
             (KeyModifiers.Alt, Key.D1) => () => OnToggleProject(this, e),
             (KeyModifiers.Alt, Key.D4) => () => OnToggleOutput(this, e),
-            (KeyModifiers.None, Key.F10) when _viewModel!.HasActiveDocument => () => _viewModel.RunCodeCommand.Execute(null),
+            (KeyModifiers.None, Key.F10) when _viewModel?.HasActiveDocument == true => () => OnRunCode(this, e),
             _ => null
         };
 
