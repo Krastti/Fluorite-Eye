@@ -1,0 +1,136 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing stable version tag (v1.2.3)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+          - os: ubuntu-22.04
+            rid: linux-x64
+          - os: macos-latest
+            rid: osx-x64
+          - os: macos-latest
+            rid: osx-arm64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      RID: ${{ matrix.rid }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+      - name: Validate stable version
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Expected tag v1.2.3'; exit 1; }
+          git show-ref --verify "refs/tags/$RELEASE_TAG"
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
+      - name: Publish self-contained application
+        run: |
+          dotnet publish Fluorite-Eye/Fluorite-Eye.csproj -c Release -r "$RID" \
+            --self-contained true -p:PublishTrimmed=false -p:DebugType=None \
+            -p:Version="${RELEASE_TAG#v}" -o publish
+          cp LICENSE publish/
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts
+          Compress-Archive -Path publish/* -DestinationPath "artifacts/Fluorite-Eye-$env:RELEASE_TAG-$env:RID.zip"
+      - name: Package Linux
+        if: runner.os == 'Linux'
+        run: |
+          chmod +x publish/Fluorite-Eye
+          mkdir -p artifacts
+          tar -czf "artifacts/Fluorite-Eye-$RELEASE_TAG-$RID.tar.gz" -C publish .
+      - name: Package macOS application
+        if: runner.os == 'macOS'
+        run: |
+          app='bundle/Fluorite Eye.app'
+          mkdir -p "$app/Contents/MacOS" artifacts
+          cp -R publish/. "$app/Contents/MacOS/"
+          chmod +x "$app/Contents/MacOS/Fluorite-Eye"
+          cat > "$app/Contents/Info.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>CFBundleExecutable</key><string>Fluorite-Eye</string>
+          <key>CFBundleIdentifier</key><string>io.github.krastti.fluorite-eye</string>
+          <key>CFBundleName</key><string>Fluorite Eye</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          <key>CFBundleShortVersionString</key><string>${RELEASE_TAG#v}</string>
+          <key>CFBundleVersion</key><string>${RELEASE_TAG#v}</string>
+          <key>NSHighResolutionCapable</key><true/>
+          </dict></plist>
+          PLIST
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict "$app"
+          tar -czf "artifacts/Fluorite-Eye-$RELEASE_TAG-$RID.tar.gz" -C bundle 'Fluorite Eye.app'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.rid }}
+          path: artifacts/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: artifacts
+      - name: Create checksums and release notes
+        run: |
+          (cd artifacts && sha256sum * > SHA256SUMS.txt)
+          cat > release-notes.txt <<'NOTES'
+          Self-contained builds of Fluorite Eye; installing .NET separately is not required.
+
+          - Windows x64: extract the ZIP and run Fluorite-Eye.exe.
+          - Linux x64: extract the archive and run ./Fluorite-Eye. Desktop libraries (X11/fontconfig/OpenGL) are required.
+          - macOS Intel / Apple Silicon: extract the matching archive and open Fluorite Eye.app. The application is ad-hoc signed, not notarized by Apple.
+
+          The MiniLang interpreter is not included. Install it separately and select it in the IDE.
+          SHA256SUMS.txt contains checksums for all archives.
+          NOTES
+      - name: Upload all builds before publishing
+        run: |
+          if ! gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --verify-tag --draft --title "Fluorite Eye $RELEASE_TAG" --notes-file release-notes.txt
+          fi
+          gh release upload "$RELEASE_TAG" artifacts/* --clobber
+          gh release edit "$RELEASE_TAG" --draft=false --latest --notes-file release-notes.txt
