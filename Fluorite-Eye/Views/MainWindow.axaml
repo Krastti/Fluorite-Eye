@@ -94,7 +94,7 @@
     </Window.Styles>
 
     <Grid RowDefinitions="52,*,28">
-        <Border>
+        <Border x:Name="WorkspaceHeader" IsVisible="False">
             <Grid ColumnDefinitions="Auto,Auto,*,Auto" Margin="12,0" ColumnSpacing="12">
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Border Background="{DynamicResource BrandBrush}" Width="29" Height="29" CornerRadius="8">
@@ -109,6 +109,7 @@
                         <MenuItem Header="Новый файл" InputGesture="Ctrl+N" Click="OnNewFile" />
                         <MenuItem Header="Открыть файл…" InputGesture="Ctrl+O" Click="OnOpenFiles" />
                         <MenuItem Header="Открыть папку…" InputGesture="Ctrl+Alt+O" Click="OnOpenFolder" />
+                        <MenuItem Header="Главная" Click="OnShowHome" />
                         <Separator />
                         <MenuItem Header="Сохранить" InputGesture="Ctrl+S" Click="OnSave"
                                   IsEnabled="{Binding HasActiveDocument}" />
@@ -157,7 +158,7 @@
             </Grid>
         </Border>
 
-        <Grid Grid.Row="1" ColumnDefinitions="48,*" Margin="0,0,8,0">
+        <Grid x:Name="WorkspaceBody" Grid.Row="1" ColumnDefinitions="48,*" Margin="0,0,8,0" IsVisible="False">
             <Border>
                 <DockPanel Margin="6,4" LastChildFill="False">
                     <ToggleButton DockPanel.Dock="Top" Classes="chrome" Width="34" Height="34"
@@ -356,7 +357,7 @@
             </Grid>
         </Grid>
 
-        <Border Grid.Row="2" Padding="12,0">
+        <Border x:Name="WorkspaceStatus" Grid.Row="2" Padding="12,0" IsVisible="False">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="18">
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Ellipse Fill="{DynamicResource BrandBrush}" Width="6" Height="6" />
@@ -382,5 +383,6 @@
                 </StackPanel>
             </Grid>
         </Border>
+        <views:HomePage x:Name="StartPage" Grid.RowSpan="3" />
     </Grid>
 </Window>

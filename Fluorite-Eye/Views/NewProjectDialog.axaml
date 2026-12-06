@@ -1,0 +1,38 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Fluorite_Eye.Views.NewProjectDialog"
+        Title="Новый проект" Width="560" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource PanelBrush}" Foreground="{DynamicResource TextBrush}">
+    <StackPanel Margin="24" Spacing="16">
+        <StackPanel Spacing="6">
+            <TextBlock Text="Папка проекта" FontWeight="SemiBold" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox x:Name="ProjectPath" PlaceholderText="Выберите папку или введите полный путь"
+                         AutomationProperties.Name="Папка проекта" />
+                <Button Grid.Column="1" Content="Обзор…" Click="OnBrowse" />
+            </Grid>
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+            <TextBlock Text="Интерпретатор MiniLang" FontWeight="SemiBold" />
+            <ComboBox x:Name="Interpreters" HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="Интерпретатор MiniLang">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock x:Name="InterpreterHint" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <TextBlock x:Name="Feedback" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap"
+                   IsVisible="False" AutomationProperties.LiveSetting="Polite" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Content="Отмена" Click="OnCancel" IsCancel="True" />
+            <Button x:Name="CreateButton" Content="Создать" Click="OnCreate" IsDefault="True" Classes="accent" />
+        </StackPanel>
+    </StackPanel>
+</Window>

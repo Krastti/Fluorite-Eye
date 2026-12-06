@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:Fluorite_Eye.Views"
+             x:Class="Fluorite_Eye.Views.HomePage">
+    <Grid RowDefinitions="Auto,*" ColumnDefinitions="240,*" ColumnSpacing="32" RowSpacing="24"
+          Margin="32" MaxWidth="900" HorizontalAlignment="Stretch">
+        <StackPanel Grid.ColumnSpan="2" Spacing="8">
+            <TextBlock Text="Fluorite Eye" FontSize="32" FontWeight="SemiBold" />
+            <TextBlock Text="Проекты MiniLang" Foreground="{DynamicResource MutedBrush}" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Spacing="10">
+            <Button Content="Создать проект…" Click="OnCreate" Classes="accent"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+            <Button Content="Открыть папку…" Click="OnOpenFolder"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+            <Button x:Name="ResumeButton" Content="Вернуться к проекту" Click="OnResume"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsVisible="False" />
+            <TextBlock x:Name="Feedback" TextWrapping="Wrap" Foreground="{DynamicResource AccentBrush}"
+                       IsVisible="False" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Grid.Column="1" Padding="20"
+                Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource IslandBorderBrush}"
+                BorderThickness="1" CornerRadius="{DynamicResource IslandRadius}">
+            <Grid RowDefinitions="Auto,*" RowSpacing="12">
+                <TextBlock Text="Недавние проекты" FontSize="18" FontWeight="SemiBold" />
+                <TextBlock x:Name="EmptyMessage" Grid.Row="1" Text="Здесь появятся открытые проекты."
+                           Foreground="{DynamicResource MutedBrush}" />
+                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="RecentProjects">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="views:RecentProject">
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                        Padding="12,8" Margin="0,0,0,6" Click="OnRecent"
+                                        ToolTip.Tip="{Binding Path}">
+                                    <StackPanel Spacing="3">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Path}" FontSize="12"
+                                                   Foreground="{DynamicResource MutedBrush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

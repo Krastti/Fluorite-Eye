@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -9,6 +10,55 @@ namespace Fluorite_Eye.Services;
 
 internal static class MiniLangProcess
 {
+    internal static IEnumerable<string> FindOnPath()
+    {
+        var searchPath = Environment.GetEnvironmentVariable("PATH") ?? "";
+        var names = OperatingSystem.IsWindows()
+            ? new[] { "mini.exe", "minilang.exe", "MiniLangCpp.exe" }
+            : new[] { "mini", "minilang", "MiniLang", "MiniLangCpp", "minilangcpp" };
+        var seen = new HashSet<string>(InterpreterSettings.PathComparer);
+        foreach (var entry in searchPath.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var directory = entry.Trim('"');
+            if (!Path.IsPathFullyQualified(directory))
+            {
+                continue;
+            }
+
+            try
+            {
+                directory = Path.GetFullPath(directory);
+            }
+            catch (Exception error) when (error is ArgumentException or IOException or NotSupportedException)
+            {
+                continue;
+            }
+
+            foreach (var name in names)
+            {
+                var path = Path.Combine(directory, name);
+                if (seen.Add(path) && IsExecutable(path))
+                {
+                    yield return path;
+                }
+            }
+        }
+    }
+
+    private static bool IsExecutable(string path)
+    {
+        try
+        {
+            return File.Exists(path) && (OperatingSystem.IsWindows() ||
+                (File.GetUnixFileMode(path) & (UnixFileMode.UserExecute |
+                    UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) != 0);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     internal static async Task<string> ReadLabelAsync(string path)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));

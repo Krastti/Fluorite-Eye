@@ -10,7 +10,7 @@ namespace Fluorite_Eye.Services;
 internal sealed class InterpreterSettings
 {
     private static readonly string SettingsPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
         "Fluorite-Eye", "interpreters.json");
 
     internal static StringComparer PathComparer { get; } =

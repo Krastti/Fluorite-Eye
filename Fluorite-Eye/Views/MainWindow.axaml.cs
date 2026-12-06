@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
@@ -30,6 +31,7 @@ public partial class MainWindow : Window
 
     private readonly GridLength _islandGap;
     private readonly CancellationTokenSource _windowLifetime = new();
+    private readonly ProjectHistory _projectHistory = new();
     private MainViewModel? _viewModel;
     private EditorDocument? _editorDocument;
     private bool _operationInProgress;
@@ -50,7 +52,11 @@ public partial class MainWindow : Window
         Editor.TextArea.Caret.PositionChanged += (_, _) => UpdateCaretStatus();
         Editor.SyntaxDiagnosticsChanged += (_, _) => UpdateProblems();
         DataContextChanged += OnDataContextChanged;
-        Opened += (_, _) => Editor.TextArea.Focus();
+        StartPage.CreateRequested += OnCreateProject;
+        StartPage.OpenFolderRequested += (_, _) => OnOpenFolder(this, new RoutedEventArgs());
+        StartPage.RecentProjectRequested += async (_, path) => await RunFileOperationAsync(() => OpenFromHomeAsync(path));
+        StartPage.ResumeRequested += (_, _) => ShowWorkspace();
+        Opened += OnStartup;
         Closing += OnWindowClosing;
         Closed += (_, _) =>
         {
@@ -60,6 +66,129 @@ public partial class MainWindow : Window
         EditorTabs.AddHandler(PointerReleasedEvent, OnTabPointerReleased, RoutingStrategies.Bubble,
             handledEventsToo: true);
         AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Tunnel);
+    }
+
+    private void OnStartup(object? sender, EventArgs e)
+    {
+        try
+        {
+            _projectHistory.Load();
+            if (_projectHistory.Paths.FirstOrDefault() is { } path)
+            {
+                EnsureProjectExists(path);
+                var viewModel = _viewModel!;
+                viewModel.OpenProject(path);
+                viewModel.ActiveDocument = null;
+                viewModel.Documents.Clear();
+                viewModel.Status = $"Открыт проект {viewModel.ProjectName}";
+                ShowWorkspace();
+                return;
+            }
+        }
+        catch (Exception error) when (IsFileError(error) || error is JsonException)
+        {
+            StartPage.ShowFeedback($"Не удалось восстановить последний проект. {error.Message}");
+        }
+
+        StartPage.UpdateProjects(_projectHistory.Paths, canResume: false);
+    }
+
+    private void OnShowHome(object? sender, RoutedEventArgs e)
+    {
+        if (_operationInProgress)
+        {
+            return;
+        }
+
+        StartPage.UpdateProjects(_projectHistory.Paths, canResume: true);
+        StartPage.ShowFeedback(null);
+        WorkspaceHeader.IsVisible = WorkspaceBody.IsVisible = WorkspaceStatus.IsVisible = false;
+        StartPage.IsVisible = true;
+    }
+
+    private void ShowWorkspace()
+    {
+        StartPage.IsVisible = false;
+        WorkspaceHeader.IsVisible = WorkspaceBody.IsVisible = WorkspaceStatus.IsVisible = true;
+        Editor.TextArea.Focus();
+    }
+
+    private async void OnCreateProject(object? sender, EventArgs e) => await RunFileOperationAsync(async () =>
+    {
+        StartPage.ShowFeedback(null);
+        if (await new NewProjectDialog().ShowDialog<NewProject?>(this) is { } project)
+        {
+            await OpenFromHomeAsync(project.Path, project.Interpreter);
+        }
+    });
+
+    private async Task OpenFromHomeAsync(string path, MiniLangInterpreter? interpreter = null)
+    {
+        var current = _viewModel!;
+        var sameProject = FilePathComparer.Equals(path, current.ProjectRoots[0].Path);
+        if (!sameProject)
+        {
+            if (current.IsRunning)
+            {
+                StartPage.ShowFeedback("Дождитесь завершения выполнения MiniLang перед сменой проекта.");
+                return;
+            }
+
+            foreach (var document in current.Documents.Where(document => document.IsModified).ToArray())
+            {
+                if (!await ConfirmCloseAsync(document))
+                {
+                    return;
+                }
+            }
+        }
+
+        if (interpreter is not null)
+        {
+            Directory.CreateDirectory(path);
+        }
+
+        EnsureProjectExists(path);
+        var next = sameProject ? current : new MainViewModel();
+        if (!sameProject)
+        {
+            next.OpenProject(path);
+            next.ActiveDocument = null;
+            next.Documents.Clear();
+        }
+
+        if (interpreter is not null)
+        {
+            next.SelectInterpreter(interpreter);
+        }
+
+        DataContext = next;
+        ShowWorkspace();
+        RecordOpenedProject(path);
+    }
+
+    private static void EnsureProjectExists(string path)
+    {
+        if (!Directory.Exists(path))
+        {
+            throw new DirectoryNotFoundException($"Папка проекта недоступна: {path}");
+        }
+
+        using var entries = Directory.EnumerateFileSystemEntries(path).GetEnumerator();
+        entries.MoveNext();
+    }
+
+    private void RecordOpenedProject(string path)
+    {
+        try
+        {
+            _projectHistory.Record(path);
+            _viewModel!.Status = $"Открыт проект {_viewModel.ProjectName}";
+        }
+        catch (Exception error) when (IsFileError(error))
+        {
+            _viewModel!.Status = $"Не удалось сохранить недавний проект: {error.Message}";
+        }
     }
 
     private void OnDataContextChanged(object? sender, EventArgs e)
@@ -305,8 +434,16 @@ public partial class MainWindow : Window
         {
             using (folder)
             {
-                _viewModel!.OpenProject(GetLocalPath(folder));
-                _viewModel.Status = $"Открыта папка {_viewModel.ProjectName}";
+                var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(GetLocalPath(folder)));
+                if (StartPage.IsVisible)
+                {
+                    await OpenFromHomeAsync(path);
+                    return;
+                }
+
+                EnsureProjectExists(path);
+                _viewModel!.OpenProject(path);
+                RecordOpenedProject(path);
             }
         }
     });
@@ -682,6 +819,11 @@ public partial class MainWindow : Window
 
     private void OnShortcut(object? sender, KeyEventArgs e)
     {
+        if (StartPage.IsVisible)
+        {
+            return;
+        }
+
         var command = (e.KeyModifiers, e.Key) switch
         {
             (KeyModifiers.Control, Key.N) => (Action)(() => OnNewFile(this, e)),
@@ -719,7 +861,14 @@ public partial class MainWindow : Window
         }
         catch (Exception error) when (IsFileError(error))
         {
-            _viewModel!.Status = error.Message;
+            if (StartPage.IsVisible)
+            {
+                StartPage.ShowFeedback(error.Message);
+            }
+            else
+            {
+                _viewModel!.Status = error.Message;
+            }
         }
         finally
         {
