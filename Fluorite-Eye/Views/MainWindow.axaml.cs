@@ -114,6 +114,7 @@ public partial class MainWindow : Window
             document.PropertyChanged += OnDocumentChanged;
             Editor.CaretOffset = Math.Min(document.CaretOffset, document.Document.TextLength);
 
+            // Восстанавливаем прокрутку после пересчёта разметки, если вкладка ещё активна.
             Dispatcher.UIThread.Post(() =>
             {
                 if (ReferenceEquals(_editorDocument, document))
@@ -158,6 +159,7 @@ public partial class MainWindow : Window
 
     private void ApplyPanelVisibility()
     {
+        // Запоминаем размеры панелей перед скрытием, чтобы восстановить их после повторного открытия.
         var projectColumn = WorkspaceLayout.ColumnDefinitions[0];
         var showProject = _viewModel!.IsProjectVisible;
         if (ProjectPane.IsVisible != showProject)
@@ -385,6 +387,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Интерпретатор читает файл с диска, поэтому перед запуском сохраняем правки из редактора.
         var ready = document.FilePath is not null && !document.IsModified;
         if (!ready)
         {
@@ -396,6 +399,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        // В диалоге сохранения пользователь мог указать имя с другим расширением.
         if (!string.Equals(document.Extension, ".mini", StringComparison.OrdinalIgnoreCase))
         {
             viewModel.Status = "Для запуска сохраните файл с расширением .mini.";
@@ -518,6 +522,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Откладываем закрытие окна до ответа на все диалоги о несохранённых документах.
         e.Cancel = true;
         await RunFileOperationAsync(async () =>
         {
@@ -614,6 +619,7 @@ public partial class MainWindow : Window
 
     private async Task RunFileOperationAsync(Func<Task> operation)
     {
+        // Пока открыт диалог или идёт запись, не запускаем другую файловую операцию из меню или по горячей клавише.
         if (_operationInProgress)
         {
             return;

@@ -22,7 +22,7 @@ internal static class MiniLangProcess
                 return version;
             }
 
-            // Старые сборки принимают --version за имя исходного файла.
+            // Старые сборки принимают --version за имя исходного файла. Их проверяем запуском короткого скрипта.
             await CheckScriptAsync(path, timeout.Token);
             if (result.ExitCode == 0 && version.Length is > 0 and <= 80 && !version.Contains('\n'))
             {
@@ -91,7 +91,9 @@ internal static class MiniLangProcess
                 // Процесс успел завершиться до отмены.
             }
         });
+        // Закрываем ввод, чтобы скрипт получил конец потока.
         process.StandardInput.Close();
+        // Читаем вывод и ошибки одновременно, иначе переполненный буфер одного из потоков может остановить процесс.
         var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
         var errors = process.StandardError.ReadToEndAsync(cancellationToken);
         await Task.WhenAll(output, errors, process.WaitForExitAsync(cancellationToken));

@@ -7,7 +7,7 @@ using Fluorite_Eye.ViewModels;
 namespace Fluorite_Eye;
 
 /// <summary>
-/// Given a view model, returns the corresponding view if possible.
+/// Ищет представление по полному имени модели представления, заменяя ViewModel на View.
 /// </summary>
 [RequiresUnreferencedCode(
     "Default implementation of ViewLocator involves reflection which may be trimmed away.",

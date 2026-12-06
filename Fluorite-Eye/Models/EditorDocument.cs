@@ -56,7 +56,9 @@ public sealed class EditorDocument : ObservableObject
     public async Task SaveAsync(string path)
     {
         var text = Document.Text;
+        // Если путь ведёт через символическую ссылку, сохраняем файл по её цели.
         var target = File.Exists(path) ? File.ResolveLinkTarget(path, true)?.FullName ?? path : path;
+        // Временный файл создаём в той же папке для замены исходного файла одной операцией.
         var temporary = Path.Combine(Path.GetDirectoryName(target)!, $".fluorite-{Guid.NewGuid():N}.tmp");
 
         try
@@ -81,6 +83,7 @@ public sealed class EditorDocument : ObservableObject
             File.Delete(temporary);
         }
 
+        // Запоминаем снимок текста на момент записи. За время сохранения пользователь мог внести новые правки.
         _savedText = text;
         if (_filePath != path)
         {

@@ -48,6 +48,8 @@ public partial class MainViewModel : ViewModelBase
     public IReadOnlyList<MiniLangInterpreter> Interpreters => _interpreterSettings.Interpreters;
     public string InterpreterLabel => SelectedInterpreter?.Label ?? "MiniLang: не выбран";
     public string InterpreterPath => SelectedInterpreter?.Path ?? "Выбрать интерпретатор MiniLang";
+
+    // Пустой ключ хранит выбор интерпретатора для работы без открытой папки проекта.
     private string ProjectKey => ProjectRoots[0].Path ?? "";
 
     [ObservableProperty]
@@ -113,6 +115,7 @@ public partial class MainViewModel : ViewModelBase
                 [ProjectKey] = interpreter.Path
             }
         };
+        // Обновляем выбранный интерпретатор в интерфейсе после успешной записи настроек.
         next.Save();
         _interpreterSettings = next;
         SelectedInterpreter = interpreter;

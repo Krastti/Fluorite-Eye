@@ -39,6 +39,7 @@ internal sealed class InterpreterSettings
     {
         var directory = Path.GetDirectoryName(SettingsPath)!;
         Directory.CreateDirectory(directory);
+        // Заменяем настройки после полной записи JSON, чтобы при сбое сохранился предыдущий файл.
         var temporaryPath = Path.Combine(directory, $"interpreters-{Guid.NewGuid():N}.tmp");
         try
         {

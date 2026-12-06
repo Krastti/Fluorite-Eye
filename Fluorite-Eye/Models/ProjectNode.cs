@@ -21,6 +21,7 @@ public sealed class ProjectNode : ObservableObject
 
         if (!_loaded)
         {
+            // Узел-заглушка позволяет раскрыть папку до первого чтения её содержимого.
             Children.Add(new ProjectNode("Загрузка…"));
         }
     }
@@ -79,6 +80,7 @@ public sealed class ProjectNode : ObservableObject
                 .OrderBy(entry => entry is not DirectoryInfo)
                 .ThenBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToArray();
+            // Повторно используем существующие узлы, чтобы при обновлении сохранить состояние раскрытых папок.
             var existing = Children.Where(child => child.Path is not null)
                 .ToDictionary(child => child.Path!, StringComparer.Ordinal);
             var updated = entries.Select(entry =>

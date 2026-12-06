@@ -1,11 +1,11 @@
-# .NET build and test outputs
+# Результаты сборки и тестов .NET
 [Bb]in/
 [Oo]bj/
 [Tt]est[Rr]esults/
 artifacts/
 *.binlog
 
-# Local IDE settings
+# Локальные настройки IDE
 .idea/
 .vs/
 *.user
@@ -13,7 +13,7 @@ artifacts/
 *.sln.iml
 *.DotSettings.user
 
-# Local tools and credentials
+# Настройки локальных инструментов и учётные данные
 .codegraph/
 .agents/
 .codex/
@@ -22,7 +22,7 @@ artifacts/
 .env.*
 !.env.example
 
-# OS files and unused Avalonia template icon
+# Служебные файлы ОС и неиспользуемый значок шаблона Avalonia
 .DS_Store
 Thumbs.db
 /Fluorite-Eye/Assets/avalonia-logo.ico

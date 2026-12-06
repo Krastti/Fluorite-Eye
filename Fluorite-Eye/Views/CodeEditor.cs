@@ -8,6 +8,7 @@ namespace Fluorite_Eye.Views;
 
 public sealed class CodeEditor : TextEditor
 {
+    // Наследуем шаблон оформления AvaloniaEdit, так как отдельного стиля для CodeEditor нет.
     protected override Type StyleKeyOverride => typeof(TextEditor);
 
     protected override IVisualLineTransformer CreateColorizer(IHighlightingDefinition definition) =>
@@ -26,6 +27,7 @@ public sealed class CodeEditor : TextEditor
         {
             base.ApplyColorToElement(element, color);
 
+            // Определение языка задаёт категории токенов, а тёмная тема подбирает для них цвета.
             var name = color.Name?.ToLowerInvariant() ?? "";
             var brush = name switch
             {
