@@ -1,0 +1,22 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Fluorite_Eye.Views.NewFileDialog"
+        Title="Новый файл" Width="420" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource PanelBrush}" Foreground="{DynamicResource TextBrush}">
+    <StackPanel Margin="24" Spacing="16">
+        <StackPanel Spacing="6">
+            <TextBlock Text="Имя файла" FontWeight="SemiBold" />
+            <TextBox x:Name="FileName" PlaceholderText="Например, Program.mini"
+                     AutomationProperties.Name="Имя файла" />
+        </StackPanel>
+
+        <TextBlock x:Name="Feedback" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap"
+                   IsVisible="False" AutomationProperties.LiveSetting="Polite" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Content="Отмена" Click="OnCancel" IsCancel="True" />
+            <Button Content="Создать" Click="OnCreate" IsDefault="True" Classes="accent" />
+        </StackPanel>
+    </StackPanel>
+</Window>

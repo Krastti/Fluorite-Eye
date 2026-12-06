@@ -381,17 +381,28 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnNewFile(object? sender, RoutedEventArgs e)
+    private async void OnNewFile(object? sender, RoutedEventArgs e) => await RunFileOperationAsync(async () =>
     {
-        if (_operationInProgress)
+        var viewModel = _viewModel!;
+        var root = viewModel.ProjectRoots[0];
+        if (root.Path is not { } projectPath)
         {
+            var document = new EditorDocument($"Без имени {++_untitledCount}");
+            viewModel.Documents.Add(document);
+            ActivateDocument(document);
             return;
         }
 
-        var document = new EditorDocument($"Без имени {++_untitledCount}");
-        _viewModel!.Documents.Add(document);
-        ActivateDocument(document);
-    }
+        var openPaths = viewModel.Documents.Select(document => document.FilePath).OfType<string>();
+        var dialog = new NewFileDialog(projectPath, openPaths.ToHashSet(FilePathComparer));
+        if (await dialog.ShowDialog<string?>(this) is { } path)
+        {
+            root.IsExpanded = true;
+            root.Refresh();
+            await OpenDocumentAsync(path);
+            viewModel.Status = $"Создан файл {Path.GetFileName(path)}";
+        }
+    });
 
     private async void OnOpenFiles(object? sender, RoutedEventArgs e) => await RunFileOperationAsync(async () =>
     {
