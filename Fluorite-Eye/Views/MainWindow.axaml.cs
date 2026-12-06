@@ -17,6 +17,7 @@ using Avalonia.VisualTree;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Highlighting;
 using Fluorite_Eye.Models;
+using Fluorite_Eye.Services;
 using Fluorite_Eye.ViewModels;
 
 namespace Fluorite_Eye.Views;
@@ -137,7 +138,11 @@ public partial class MainWindow : Window
     private void UpdateDocumentPresentation()
     {
         var extension = _editorDocument?.Extension.ToLowerInvariant() ?? "";
-        var highlighting = HighlightingManager.Instance.GetDefinitionByExtension(extension == ".axaml" ? ".xaml" : extension);
+        var isMini = extension == MiniLanguage.Extension;
+        var highlighting = isMini
+            ? MiniLanguage.Highlighting
+            : HighlightingManager.Instance.GetDefinitionByExtension(extension == ".axaml" ? ".xaml" : extension);
+        Editor.EnableMiniSupport(isMini);
         Editor.SyntaxHighlighting = highlighting;
         FileTypeStatus.Text = extension switch
         {
@@ -374,7 +379,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!string.Equals(document.Extension, ".mini", StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(document.Extension, MiniLanguage.Extension, StringComparison.OrdinalIgnoreCase))
         {
             viewModel.Status = "Для запуска откройте файл .mini.";
             return;
@@ -400,7 +405,7 @@ public partial class MainWindow : Window
         }
 
         // В диалоге сохранения пользователь мог указать имя с другим расширением.
-        if (!string.Equals(document.Extension, ".mini", StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(document.Extension, MiniLanguage.Extension, StringComparison.OrdinalIgnoreCase))
         {
             viewModel.Status = "Для запуска сохраните файл с расширением .mini.";
             return;

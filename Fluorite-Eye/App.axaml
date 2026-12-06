@@ -9,6 +9,8 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="avares://Fluorite-Eye/Themes/IslandsDark.axaml" />
             </ResourceDictionary.MergedDictionaries>
+            <!-- Ресурс окна подсказок AvaloniaEdit для темы Fluent2. -->
+            <Thickness x:Key="CompletionToolTipBorderThickness">1</Thickness>
         </ResourceDictionary>
     </Application.Resources>
 

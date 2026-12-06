@@ -8,6 +8,21 @@ namespace Fluorite_Eye.Views;
 
 public sealed class CodeEditor : TextEditor
 {
+    private readonly MiniEditorSupport _miniSupport;
+    private readonly MiniErrorMarkers _miniErrors;
+
+    public CodeEditor()
+    {
+        _miniSupport = new MiniEditorSupport(TextArea);
+        _miniErrors = new MiniErrorMarkers(TextArea);
+    }
+
+    internal void EnableMiniSupport(bool enabled)
+    {
+        _miniSupport.SetEnabled(enabled);
+        _miniErrors.SetEnabled(enabled);
+    }
+
     // Наследуем шаблон оформления AvaloniaEdit, так как отдельного стиля для CodeEditor нет.
     protected override Type StyleKeyOverride => typeof(TextEditor);
 
