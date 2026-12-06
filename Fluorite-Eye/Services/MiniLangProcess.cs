@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -16,7 +17,7 @@ internal static class MiniLangProcess
             var directory = Path.GetDirectoryName(path)!;
             var result = await ExecuteAsync(path, "--version", directory, timeout.Token);
             var version = result.StandardOutput.Trim();
-            if (result.ExitCode == 0 && version.Length <= 80 && !version.Contains('\n')
+            if (result.ExitCode == 0 && version.Length <= 80 && !version.Contains('\n') && !version.Contains('\r')
                 && version.StartsWith("MiniLang ", StringComparison.OrdinalIgnoreCase))
             {
                 return version;
@@ -24,7 +25,8 @@ internal static class MiniLangProcess
 
             // Старые сборки принимают --version за имя исходного файла. Их проверяем запуском короткого скрипта.
             await CheckScriptAsync(path, timeout.Token);
-            if (result.ExitCode == 0 && version.Length is > 0 and <= 80 && !version.Contains('\n'))
+            if (result.ExitCode == 0 && version.Length is > 0 and <= 80 && !version.Contains('\n') &&
+                !version.Contains('\r'))
             {
                 return $"MiniLang {version}";
             }
@@ -80,25 +82,47 @@ internal static class MiniLangProcess
 
         using var process = Process.Start(startInfo)
             ?? throw new IOException("Не удалось запустить интерпретатор.");
+        var stopResult = new TaskCompletionSource<Exception?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        // Запрашиваем завершение сразу, в том числе при закрытии последнего окна IDE.
         using var stopProcess = cancellationToken.Register(() =>
         {
             try
             {
                 process.Kill(entireProcessTree: true);
             }
-            catch (InvalidOperationException) when (process.HasExited)
+            catch (Exception error) when ((error is InvalidOperationException or Win32Exception) && process.HasExited)
             {
                 // Процесс успел завершиться до отмены.
             }
+            catch (Exception error) when (error is InvalidOperationException or Win32Exception or AggregateException)
+            {
+                stopResult.SetResult(error);
+                return;
+            }
+
+            stopResult.SetResult(null);
         });
-        // Закрываем ввод, чтобы скрипт получил конец потока.
-        process.StandardInput.Close();
-        // Читаем вывод и ошибки одновременно, иначе переполненный буфер одного из потоков может остановить процесс.
-        var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
-        var errors = process.StandardError.ReadToEndAsync(cancellationToken);
-        await Task.WhenAll(output, errors, process.WaitForExitAsync(cancellationToken));
-        cancellationToken.ThrowIfCancellationRequested();
-        return new Result(process.ExitCode, await output, await errors);
+        try
+        {
+            // Закрываем ввод, чтобы скрипт получил конец потока.
+            process.StandardInput.Close();
+            // Читаем вывод и ошибки одновременно, иначе переполненный буфер одного из потоков может остановить процесс.
+            var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
+            var errors = process.StandardError.ReadToEndAsync(cancellationToken);
+            await Task.WhenAll(output, errors, process.WaitForExitAsync(cancellationToken));
+            cancellationToken.ThrowIfCancellationRequested();
+            return new Result(process.ExitCode, await output, await errors);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            if (await stopResult.Task is { } stopError)
+            {
+                throw new IOException($"Не удалось остановить MiniLang: {stopError.Message}", stopError);
+            }
+
+            await process.WaitForExitAsync();
+            throw;
+        }
     }
 
     internal sealed record Result(int ExitCode, string StandardOutput, string StandardError);

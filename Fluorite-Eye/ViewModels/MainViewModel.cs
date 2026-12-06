@@ -163,10 +163,9 @@ public partial class MainViewModel : ViewModelBase
 
     private void RestoreInterpreter()
     {
-        var path = _interpreterSettings.SelectedPaths
-            .FirstOrDefault(entry => InterpreterSettings.PathComparer.Equals(entry.Key, ProjectKey)).Value;
-        SelectedInterpreter = Interpreters.FirstOrDefault(
-            interpreter => InterpreterSettings.PathComparer.Equals(interpreter.Path, path));
+        SelectedInterpreter = _interpreterSettings.SelectedPaths.TryGetValue(ProjectKey, out var path)
+            ? Interpreters.FirstOrDefault(interpreter => InterpreterSettings.PathComparer.Equals(interpreter.Path, path))
+            : null;
     }
 
     [RelayCommand]

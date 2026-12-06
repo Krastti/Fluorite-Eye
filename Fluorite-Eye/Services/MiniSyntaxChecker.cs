@@ -13,7 +13,7 @@ internal static class MiniSyntaxChecker
 {
     private static readonly Regex Tokens = new(
         $$"""
-        [ \t]+|(?<word>{{MiniLanguage.Identifier}})|(?<number>{{MiniLanguage.Number}})|(?<string>"[^"]*")|(?<unclosed>"[^"]*)|(?<symbol>->|\+\+|--|\+=|-=|==|!=|<=|>=|[+*/%<>=.,(){}\[\]-])|(?<invalid>[\uD800-\uDBFF][\uDC00-\uDFFF]|.)
+        [ \t]+|(?<word>{{MiniLanguage.Identifier}})|(?<badDecimal>[0-9]+\.(?![0-9]))|(?<number>{{MiniLanguage.Number}})|(?<string>"[^"]*")|(?<unclosed>"[^"]*)|(?<symbol>->|\+\+|--|\+=|-=|==|!=|<=|>=|[+*/%<>=.,(){}\[\]-])|(?<invalid>[\uD800-\uDBFF][\uDC00-\uDFFF]|.)
         """);
 
     public static IReadOnlyList<MiniSyntaxError> Check(string source, CancellationToken cancellationToken)
@@ -28,7 +28,18 @@ internal static class MiniSyntaxChecker
             var length = source.AsSpan(start).IndexOfAny('\r', '\n');
             var end = length < 0 ? source.Length : start + length;
             var tokens = ReadTokens(source[start..end], start);
-            start = end + (end + 1 < source.Length && source[end] == '\r' && source[end + 1] == '\n' ? 2 : 1);
+            start = end + 1;
+            if (end < source.Length && source[end] == '\r')
+            {
+                if (start < source.Length && source[start] == '\n')
+                {
+                    start++;
+                }
+                else
+                {
+                    errors.Add(new MiniSyntaxError(end, 1, "После CR ожидался перевод строки LF."));
+                }
+            }
             if (tokens.Count == 0)
             {
                 continue;
@@ -69,6 +80,7 @@ internal static class MiniSyntaxChecker
             }
 
             var kind = match.Groups["word"].Success ? (MiniLanguage.IsKeyword(text) ? Kind.Keyword : Kind.Name)
+                : match.Groups["badDecimal"].Success ? Kind.BadDecimal
                 : match.Groups["number"].Success ? Kind.Number
                 : match.Groups["string"].Success ? Kind.String
                 : match.Groups["unclosed"].Success ? Kind.UnclosedString
@@ -211,7 +223,7 @@ internal static class MiniSyntaxChecker
         }
     }
 
-    private enum Kind { Name, Number, String, Keyword, Symbol, UnclosedString, Invalid }
+    private enum Kind { Name, Number, String, Keyword, Symbol, UnclosedString, BadDecimal, Invalid }
 
     private readonly record struct Token(Kind Kind, string Text, int Offset)
     {
@@ -416,8 +428,15 @@ internal static class MiniSyntaxChecker
             }
             else if (Take("("))
             {
+                var start = _index;
                 Expression();
+                var end = _index;
                 Require(")");
+                if (Text == "[" && !IsParenthesizedName(start, end))
+                {
+                    throw Error("Индекс допустим только после имени массива.");
+                }
+
                 Index();
             }
             else if (!AtEnd && Current.Kind == Kind.Name)
@@ -446,6 +465,17 @@ internal static class MiniSyntaxChecker
             }
 
             Fields();
+        }
+
+        private bool IsParenthesizedName(int start, int end)
+        {
+            while (end - start > 1 && tokens[start].Text == "(" && tokens[end - 1].Text == ")")
+            {
+                start++;
+                end--;
+            }
+
+            return end - start == 1 && tokens[start].Kind == Kind.Name;
         }
 
         private void Index()
@@ -488,6 +518,7 @@ internal static class MiniSyntaxChecker
                 message = Current.Kind switch
                 {
                     Kind.UnclosedString => "Строка не закрыта двойной кавычкой.",
+                    Kind.BadDecimal => "Ожидалась цифра после десятичной точки.",
                     Kind.Invalid => $"Недопустимый символ «{Text}».",
                     _ => message
                 };

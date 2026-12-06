@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using Fluorite_Eye.Models;
 
@@ -23,7 +24,26 @@ internal sealed class InterpreterSettings
         try
         {
             using var stream = File.OpenRead(SettingsPath);
-            return JsonSerializer.Deserialize<InterpreterSettings>(stream) ?? new();
+            var settings = JsonSerializer.Deserialize<InterpreterSettings>(stream);
+            var selectedPaths = new Dictionary<string, string>(PathComparer);
+            foreach (var (project, interpreter) in settings?.SelectedPaths ?? [])
+            {
+                if (!string.IsNullOrWhiteSpace(interpreter))
+                {
+                    selectedPaths.TryAdd(project, interpreter);
+                }
+            }
+
+            return new InterpreterSettings
+            {
+                Interpreters = (settings?.Interpreters ?? [])
+                    .Where(item => item is not null && !string.IsNullOrWhiteSpace(item.Path) &&
+                        !item.Path.Contains('\0') && Path.IsPathFullyQualified(item.Path) &&
+                        !string.IsNullOrWhiteSpace(item.Label))
+                    .DistinctBy(item => item.Path, PathComparer)
+                    .ToArray(),
+                SelectedPaths = selectedPaths
+            };
         }
         catch (FileNotFoundException)
         {

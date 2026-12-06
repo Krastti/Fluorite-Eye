@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
@@ -271,6 +272,7 @@ public partial class MainWindow : Window
             AllowMultiple = true
         });
 
+        var errors = new List<string>();
         foreach (var file in files)
         {
             using (file)
@@ -281,9 +283,14 @@ public partial class MainWindow : Window
                 }
                 catch (Exception error) when (IsFileError(error))
                 {
-                    _viewModel!.Status = $"{file.Name} — {error.Message}";
+                    errors.Add($"{file.Name} — {error.Message}");
                 }
             }
+        }
+
+        if (errors.Count != 0)
+        {
+            _viewModel!.Status = string.Join(Environment.NewLine, errors);
         }
     });
 
@@ -459,6 +466,12 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (document.IsModified)
+        {
+            viewModel.Status = "Файл изменился во время сохранения. Запустите MiniLang ещё раз.";
+            return;
+        }
+
         // В диалоге сохранения пользователь мог указать имя с другим расширением.
         if (!string.Equals(document.Extension, MiniLanguage.Extension, StringComparison.OrdinalIgnoreCase))
         {
@@ -499,8 +512,7 @@ public partial class MainWindow : Window
             path = Path.GetFullPath(GetLocalPath(file));
             if (_viewModel!.Documents.Any(item => item != document && FilePathComparer.Equals(item.FilePath, path)))
             {
-                _viewModel.Status = "Этот файл уже открыт в другой вкладке";
-                return false;
+                throw new IOException("Этот файл уже открыт в другой вкладке.");
             }
         }
 

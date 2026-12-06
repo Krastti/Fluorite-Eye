@@ -16,7 +16,7 @@ public sealed class EditorDocument : ObservableObject
     private bool _isModified;
 
     public EditorDocument(string name, string text = "")
-        : this(name, text, null, new UTF8Encoding(false))
+        : this(name, text, null, new UTF8Encoding(false, true))
     {
     }
 
@@ -43,21 +43,40 @@ public sealed class EditorDocument : ObservableObject
 
     public static async Task<EditorDocument> OpenAsync(string path)
     {
-        using var reader = new StreamReader(path, new UTF8Encoding(false, true));
+        path = Path.GetFullPath(path);
+        using var stream = File.OpenRead(path);
+        var prefix = new byte[4];
+        var length = await stream.ReadAtLeastAsync(prefix, prefix.Length, false);
+        var encoding = DetectEncoding(prefix.AsSpan(0, length));
+        stream.Position = 0;
+        using var reader = new StreamReader(stream, encoding, detectEncodingFromByteOrderMarks: false);
         var text = await reader.ReadToEndAsync();
         if (text.Contains('\0'))
         {
             throw new InvalidDataException("Файл содержит двоичные данные.");
         }
 
-        return new EditorDocument(Path.GetFileName(path), text, path, reader.CurrentEncoding);
+        return new EditorDocument(Path.GetFileName(path), text, path, encoding);
     }
+
+    private static Encoding DetectEncoding(ReadOnlySpan<byte> prefix) => prefix switch
+    {
+        [0x00, 0x00, 0xFE, 0xFF, ..] => new UTF32Encoding(true, true, true),
+        [0xFF, 0xFE, 0x00, 0x00, ..] => new UTF32Encoding(false, true, true),
+        [0xFE, 0xFF, ..] => new UnicodeEncoding(true, true, true),
+        [0xFF, 0xFE, ..] => new UnicodeEncoding(false, true, true),
+        [0xEF, 0xBB, 0xBF, ..] => new UTF8Encoding(true, true),
+        _ => new UTF8Encoding(false, true)
+    };
 
     public async Task SaveAsync(string path)
     {
+        path = Path.GetFullPath(path);
         var text = Document.Text;
         // Если путь ведёт через символическую ссылку, сохраняем файл по её цели.
-        var target = File.Exists(path) ? File.ResolveLinkTarget(path, true)?.FullName ?? path : path;
+        var file = new FileInfo(path);
+        var target = file.LinkTarget is null ? path : file.ResolveLinkTarget(true)?.FullName
+            ?? throw new IOException("Не удалось определить цель символической ссылки.");
         // Временный файл создаём в той же папке для замены исходного файла одной операцией.
         var temporary = Path.Combine(Path.GetDirectoryName(target)!, $".fluorite-{Guid.NewGuid():N}.tmp");
 
