@@ -13,7 +13,7 @@ internal static class MiniSyntaxChecker
 {
     private static readonly Regex Tokens = new(
         $$"""
-        [ \t]+|(?<word>{{MiniLanguage.Identifier}})|(?<badDecimal>[0-9]+\.(?![0-9]))|(?<number>{{MiniLanguage.Number}})|(?<string>"[^"]*")|(?<unclosed>"[^"]*)|(?<symbol>->|\+\+|--|\+=|-=|==|!=|<=|>=|[+*/%<>=.,(){}\[\]-])|(?<invalid>[\uD800-\uDBFF][\uDC00-\uDFFF]|.)
+        [ \t]+|(?<word>{{FluoraLanguage.Identifier}})|(?<badDecimal>[0-9]+\.(?![0-9]))|(?<number>{{FluoraLanguage.Number}})|(?<string>"[^"]*")|(?<unclosed>"[^"]*)|(?<symbol>->|\+\+|--|\+=|-=|==|!=|<=|>=|[+*/%<>=.,(){}\[\]-])|(?<invalid>[\uD800-\uDBFF][\uDC00-\uDFFF]|.)
         """);
 
     public static IReadOnlyList<MiniSyntaxError> Check(string source, CancellationToken cancellationToken)
@@ -79,7 +79,7 @@ internal static class MiniSyntaxChecker
                 continue;
             }
 
-            var kind = match.Groups["word"].Success ? (MiniLanguage.IsKeyword(text) ? Kind.Keyword : Kind.Name)
+            var kind = match.Groups["word"].Success ? (FluoraLanguage.IsKeyword(text) ? Kind.Keyword : Kind.Name)
                 : match.Groups["badDecimal"].Success ? Kind.BadDecimal
                 : match.Groups["number"].Success ? Kind.Number
                 : match.Groups["string"].Success ? Kind.String
@@ -369,7 +369,7 @@ internal static class MiniSyntaxChecker
 
             if (Current.Kind != Kind.Name)
             {
-                throw Error("Ожидалась инструкция MiniLang.");
+                throw Error("Ожидалась инструкция Fluora.");
             }
 
             var name = RequireName().Text;

@@ -65,7 +65,7 @@ internal sealed class MiniEditorSupport
             return;
         }
 
-        if (e.Text is [var ch] && MiniLanguage.IsIdentifierPart(ch))
+        if (e.Text is [var ch] && FluoraLanguage.IsIdentifierPart(ch))
         {
             if (_completion is not { } completion)
             {
@@ -100,20 +100,20 @@ internal sealed class MiniEditorSupport
         var line = document.GetLineByOffset(offset);
         var beforeCaret = document.GetText(line.Offset, offset - line.Offset);
         var start = beforeCaret.Length;
-        while (start > 0 && MiniLanguage.IsIdentifierPart(beforeCaret[start - 1]))
+        while (start > 0 && FluoraLanguage.IsIdentifierPart(beforeCaret[start - 1]))
         {
             start--;
         }
 
         var prefix = beforeCaret[start..];
-        if (MiniLanguage.IsInsideString(beforeCaret) ||
+        if (FluoraLanguage.IsInsideString(beforeCaret) ||
             beforeCaret.AsSpan(0, start).TrimEnd().EndsWith(".", StringComparison.Ordinal) ||
             prefix.Length > 0 && char.IsAsciiDigit(prefix[0]))
         {
             return;
         }
 
-        var suggestions = MiniLanguage.GetSuggestions(document.Text)
+        var suggestions = FluoraLanguage.GetSuggestions(document.Text)
             .OrderBy(item => item.Name, StringComparer.Ordinal).ToArray();
         if (!suggestions.Any(item => item.Name.StartsWith(prefix, StringComparison.Ordinal) &&
                                      (manual || item.Name != prefix)))
@@ -149,7 +149,7 @@ internal sealed class MiniEditorSupport
         var document = _textArea.Document;
         var offset = _textArea.Caret.Offset;
         var line = document.GetLineByOffset(offset);
-        var insideString = MiniLanguage.IsInsideString(document.GetText(line.Offset, offset - line.Offset));
+        var insideString = FluoraLanguage.IsInsideString(document.GetText(line.Offset, offset - line.Offset));
         var next = offset < line.EndOffset ? document.GetCharAt(offset) : '\0';
 
         if (next == ch && (ch == '"' ? insideString : !insideString && ch is ')' or ']' or '}'))
@@ -190,7 +190,7 @@ internal sealed class MiniEditorSupport
         {
             var document = textArea.Document;
             var end = completionSegment.EndOffset;
-            while (end < document.TextLength && MiniLanguage.IsIdentifierPart(document.GetCharAt(end)))
+            while (end < document.TextLength && FluoraLanguage.IsIdentifierPart(document.GetCharAt(end)))
             {
                 end++;
             }
@@ -206,7 +206,7 @@ internal sealed class MiniEditorSupport
         {
             base.IndentLine(document, line);
             if (line.PreviousLine is { } previous &&
-                MiniLanguage.OpensBlock(document.GetText(previous.Offset, previous.Length)))
+                FluoraLanguage.OpensBlock(document.GetText(previous.Offset, previous.Length)))
             {
                 var leading = TextUtilities.GetWhitespaceAfter(document, line.Offset);
                 document.Insert(leading.EndOffset, new string(' ', IndentationSize));

@@ -10,7 +10,7 @@ using AvaloniaEdit.Highlighting.Xshd;
 
 namespace Fluorite_Eye.Services;
 
-internal static class MiniLanguage
+internal static class FluoraLanguage
 {
     public const string Extension = ".mini";
 
@@ -66,7 +66,7 @@ internal static class MiniLanguage
         var seen = new HashSet<string>(Keywords, StringComparer.Ordinal);
         foreach (var keyword in Keywords)
         {
-            yield return (keyword, "Ключевое слово MiniLang");
+            yield return (keyword, "Ключевое слово Fluora");
         }
 
         foreach (Match declaration in Declarations.Matches(text))
@@ -89,7 +89,7 @@ internal static class MiniLanguage
     {
         var regexWordStart = SecurityElement.Escape(WordStart);
         using var source = new StringReader($$"""
-            <SyntaxDefinition name="MiniLang" extensions=".mini" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
+            <SyntaxDefinition name="Fluora" extensions=".mini" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
                 <Color name="Keyword" foreground="#C3B1FF" />
                 <Color name="String" foreground="#9DDFC1" />
                 <Color name="Number" foreground="#F4C59E" />

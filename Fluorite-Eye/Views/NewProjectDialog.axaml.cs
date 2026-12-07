@@ -18,12 +18,12 @@ public partial class NewProjectDialog : Window
     public NewProjectDialog()
     {
         InitializeComponent();
-        var interpreters = MiniLangProcess.FindOnPath().ToArray();
+        var interpreters = FluoraProcess.FindOnPath().ToArray();
         Interpreters.ItemsSource = interpreters;
         Interpreters.SelectedIndex = interpreters.Length == 0 ? -1 : 0;
         CreateButton.IsEnabled = interpreters.Length != 0;
         InterpreterHint.Text = interpreters.Length == 0
-            ? "MiniLang не найден в PATH. Добавьте папку с интерпретатором в PATH и перезапустите IDE."
+            ? "Fluora не найден в PATH. Добавьте папку с интерпретатором в PATH и перезапустите IDE."
             : "Доступные интерпретаторы найдены в PATH.";
         Opened += (_, _) => ProjectPath.Focus();
         Closing += (_, e) => e.Cancel = _checkingInterpreter || _browsing;
@@ -80,7 +80,7 @@ public partial class NewProjectDialog : Window
         _checkingInterpreter = true;
         CreateButton.IsEnabled = false;
         ProjectPath.IsEnabled = Interpreters.IsEnabled = false;
-        ShowFeedback("Проверяем интерпретатор MiniLang…");
+        ShowFeedback("Проверяем интерпретатор Fluora…");
         try
         {
             var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(input));
@@ -90,8 +90,8 @@ public partial class NewProjectDialog : Window
                 return;
             }
 
-            var label = await MiniLangProcess.ReadLabelAsync(executable);
-            project = new NewProject(path, new MiniLangInterpreter(executable, label));
+            var label = await FluoraProcess.ReadLabelAsync(executable);
+            project = new NewProject(path, new FluoraInterpreter(executable, label));
         }
         catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException
                                       or Win32Exception or TimeoutException)
@@ -120,4 +120,4 @@ public partial class NewProjectDialog : Window
     }
 }
 
-internal sealed record NewProject(string Path, MiniLangInterpreter Interpreter);
+internal sealed record NewProject(string Path, FluoraInterpreter Interpreter);

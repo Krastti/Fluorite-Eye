@@ -6,7 +6,7 @@
           Margin="32" MaxWidth="900" HorizontalAlignment="Stretch">
         <StackPanel Grid.ColumnSpan="2" Spacing="8">
             <TextBlock Text="Fluorite Eye" FontSize="32" FontWeight="SemiBold" />
-            <TextBlock Text="Проекты MiniLang" Foreground="{DynamicResource MutedBrush}" />
+            <TextBlock Text="Проекты Fluora" Foreground="{DynamicResource MutedBrush}" />
         </StackPanel>
 
         <StackPanel Grid.Row="1" Spacing="10">

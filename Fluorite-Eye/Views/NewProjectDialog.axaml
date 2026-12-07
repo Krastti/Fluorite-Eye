@@ -15,9 +15,9 @@
         </StackPanel>
 
         <StackPanel Spacing="6">
-            <TextBlock Text="Интерпретатор MiniLang" FontWeight="SemiBold" />
+            <TextBlock Text="Интерпретатор Fluora" FontWeight="SemiBold" />
             <ComboBox x:Name="Interpreters" HorizontalAlignment="Stretch"
-                      AutomationProperties.Name="Интерпретатор MiniLang">
+                      AutomationProperties.Name="Интерпретатор Fluora">
                 <ComboBox.ItemTemplate>
                     <DataTemplate x:DataType="x:String">
                         <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding}" />

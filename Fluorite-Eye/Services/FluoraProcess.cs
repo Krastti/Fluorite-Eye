@@ -8,14 +8,14 @@ using System.Threading.Tasks;
 
 namespace Fluorite_Eye.Services;
 
-internal static class MiniLangProcess
+internal static class FluoraProcess
 {
     internal static IEnumerable<string> FindOnPath()
     {
         var searchPath = Environment.GetEnvironmentVariable("PATH") ?? "";
         var names = OperatingSystem.IsWindows()
-            ? new[] { "mini.exe", "minilang.exe", "MiniLangCpp.exe" }
-            : new[] { "mini", "minilang", "MiniLang", "MiniLangCpp", "minilangcpp" };
+            ? new[] { "fluora.exe", "Fluora.exe", "mini.exe", "minilang.exe", "MiniLangCpp.exe" }
+            : new[] { "fluora", "Fluora", "mini", "minilang", "MiniLang", "MiniLangCpp", "minilangcpp" };
         var seen = new HashSet<string>(InterpreterSettings.PathComparer);
         foreach (var entry in searchPath.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
         {
@@ -68,9 +68,10 @@ internal static class MiniLangProcess
             var result = await ExecuteAsync(path, "--version", directory, timeout.Token);
             var version = result.StandardOutput.Trim();
             if (result.ExitCode == 0 && version.Length <= 80 && !version.Contains('\n') && !version.Contains('\r')
-                && version.StartsWith("MiniLang ", StringComparison.OrdinalIgnoreCase))
+                && (version.StartsWith("Fluora ", StringComparison.OrdinalIgnoreCase) ||
+                    version.StartsWith("MiniLang ", StringComparison.OrdinalIgnoreCase)))
             {
-                return version;
+                return "Fluora " + version[(version.IndexOf(' ') + 1)..];
             }
 
             // Старые сборки принимают --version за имя исходного файла. Их проверяем запуском короткого скрипта.
@@ -78,7 +79,7 @@ internal static class MiniLangProcess
             if (result.ExitCode == 0 && version.Length is > 0 and <= 80 && !version.Contains('\n') &&
                 !version.Contains('\r'))
             {
-                return $"MiniLang {version}";
+                return $"Fluora {version}";
             }
 
             var label = Path.GetFileName(directory);
@@ -87,17 +88,17 @@ internal static class MiniLangProcess
                 label = Directory.GetParent(directory)?.Name;
             }
 
-            return $"MiniLang ({(string.IsNullOrEmpty(label) ? Path.GetFileName(path) : label)})";
+            return $"Fluora ({(string.IsNullOrEmpty(label) ? Path.GetFileName(path) : label)})";
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
         {
-            throw new TimeoutException("Истекло время проверки MiniLang.");
+            throw new TimeoutException("Истекло время проверки Fluora.");
         }
     }
 
     private static async Task CheckScriptAsync(string executable, CancellationToken cancellationToken)
     {
-        var directory = Directory.CreateTempSubdirectory("fluorite-minilang-");
+        var directory = Directory.CreateTempSubdirectory("fluorite-fluora-");
         try
         {
             var path = Path.Combine(directory.FullName, "check.mini");
@@ -106,7 +107,7 @@ internal static class MiniLangProcess
             var result = await ExecuteAsync(executable, path, directory.FullName, cancellationToken);
             if (result.ExitCode != 0 || result.StandardOutput.Trim() != marker)
             {
-                throw new IOException("Выбранный файл не смог выполнить проверочный скрипт MiniLang.");
+                throw new IOException("Выбранный файл не смог выполнить проверочный скрипт Fluora.");
             }
         }
         finally
@@ -167,7 +168,7 @@ internal static class MiniLangProcess
         {
             if (await stopResult.Task is { } stopError)
             {
-                throw new IOException($"Не удалось остановить MiniLang: {stopError.Message}", stopError);
+                throw new IOException($"Не удалось остановить Fluora: {stopError.Message}", stopError);
             }
 
             await process.WaitForExitAsync();

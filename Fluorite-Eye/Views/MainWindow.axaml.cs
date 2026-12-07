@@ -122,7 +122,7 @@ public partial class MainWindow : Window
         }
     });
 
-    private async Task OpenFromHomeAsync(string path, MiniLangInterpreter? interpreter = null)
+    private async Task OpenFromHomeAsync(string path, FluoraInterpreter? interpreter = null)
     {
         var current = _viewModel!;
         var sameProject = FilePathComparer.Equals(path, current.ProjectRoots[0].Path);
@@ -130,7 +130,7 @@ public partial class MainWindow : Window
         {
             if (current.IsRunning)
             {
-                StartPage.ShowFeedback("Дождитесь завершения выполнения MiniLang перед сменой проекта.");
+                StartPage.ShowFeedback("Дождитесь завершения выполнения Fluora перед сменой проекта.");
                 return;
             }
 
@@ -269,9 +269,9 @@ public partial class MainWindow : Window
     private void UpdateDocumentPresentation()
     {
         var extension = _editorDocument?.Extension.ToLowerInvariant() ?? "";
-        var isMini = extension == MiniLanguage.Extension;
+        var isMini = extension == FluoraLanguage.Extension;
         var highlighting = isMini
-            ? MiniLanguage.Highlighting
+            ? FluoraLanguage.Highlighting
             : HighlightingManager.Instance.GetDefinitionByExtension(extension == ".axaml" ? ".xaml" : extension);
         Editor.EnableMiniSupport(isMini);
         Editor.SyntaxHighlighting = highlighting;
@@ -289,7 +289,7 @@ public partial class MainWindow : Window
     {
         var document = _editorDocument;
         var isMini = document is not null &&
-                     string.Equals(document.Extension, MiniLanguage.Extension, StringComparison.OrdinalIgnoreCase);
+                     string.Equals(document.Extension, FluoraLanguage.Extension, StringComparison.OrdinalIgnoreCase);
         var problems = isMini
             ? Editor.SyntaxErrors.Select(error =>
             {
@@ -302,7 +302,7 @@ public partial class MainWindow : Window
         ProblemsFile.Text = isMini ? document!.Name : null;
         ProblemsFile.IsVisible = isMini;
         ProblemsStatus.IsVisible = problems.Length == 0;
-        ProblemsStatus.Text = !isMini ? "Откройте файл MiniLang (.mini)."
+        ProblemsStatus.Text = !isMini ? "Откройте файл Fluora (.mini)."
             : Editor.IsCheckingSyntax ? "Проверка синтаксиса…"
             : "Синтаксических ошибок нет.";
     }
@@ -561,7 +561,7 @@ public partial class MainWindow : Window
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Выбрать исполняемый файл MiniLang",
+            Title = "Выбрать исполняемый файл Fluora",
             AllowMultiple = false
         });
         if (files.FirstOrDefault() is not { } file)
@@ -589,7 +589,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!string.Equals(document.Extension, MiniLanguage.Extension, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(document.Extension, FluoraLanguage.Extension, StringComparison.OrdinalIgnoreCase))
         {
             viewModel.Status = "Для запуска откройте файл .mini.";
             return;
@@ -597,7 +597,7 @@ public partial class MainWindow : Window
 
         if (viewModel.SelectedInterpreter is null)
         {
-            viewModel.Status = "Выберите интерпретатор MiniLang.";
+            viewModel.Status = "Выберите интерпретатор Fluora.";
             OnShowInterpreters(InterpreterSelector, e);
             return;
         }
@@ -616,12 +616,12 @@ public partial class MainWindow : Window
 
         if (document.IsModified)
         {
-            viewModel.Status = "Файл изменился во время сохранения. Запустите MiniLang ещё раз.";
+            viewModel.Status = "Файл изменился во время сохранения. Запустите Fluora ещё раз.";
             return;
         }
 
         // В диалоге сохранения пользователь мог указать имя с другим расширением.
-        if (!string.Equals(document.Extension, MiniLanguage.Extension, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(document.Extension, FluoraLanguage.Extension, StringComparison.OrdinalIgnoreCase))
         {
             viewModel.Status = "Для запуска сохраните файл с расширением .mini.";
             return;

@@ -16,7 +16,7 @@ internal sealed class InterpreterSettings
     internal static StringComparer PathComparer { get; } =
         OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
-    public MiniLangInterpreter[] Interpreters { get; init; } = [];
+    public FluoraInterpreter[] Interpreters { get; init; } = [];
     public Dictionary<string, string> SelectedPaths { get; init; } = new(PathComparer);
 
     internal static InterpreterSettings Load()
@@ -40,6 +40,9 @@ internal sealed class InterpreterSettings
                     .Where(item => item is not null && !string.IsNullOrWhiteSpace(item.Path) &&
                         !item.Path.Contains('\0') && Path.IsPathFullyQualified(item.Path) &&
                         !string.IsNullOrWhiteSpace(item.Label))
+                    .Select(item => item.Label.StartsWith("MiniLang ", StringComparison.OrdinalIgnoreCase)
+                        ? item with { Label = "Fluora " + item.Label[9..] }
+                        : item)
                     .DistinctBy(item => item.Path, PathComparer)
                     .ToArray(),
                 SelectedPaths = selectedPaths

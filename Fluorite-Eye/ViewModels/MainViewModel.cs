@@ -36,7 +36,7 @@ public partial class MainViewModel : ViewModelBase
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
         {
-            Status = $"Не удалось прочитать настройки MiniLang: {error.Message}";
+            Status = $"Не удалось прочитать настройки Fluora: {error.Message}";
         }
     }
 
@@ -45,9 +45,9 @@ public partial class MainViewModel : ViewModelBase
     public bool CanRefreshProject => ProjectRoots[0].Path is not null;
     public bool HasActiveDocument => ActiveDocument is not null;
     public bool CanRun => HasActiveDocument && !IsRunning;
-    public IReadOnlyList<MiniLangInterpreter> Interpreters => _interpreterSettings.Interpreters;
-    public string InterpreterLabel => SelectedInterpreter?.Label ?? "MiniLang: не выбран";
-    public string InterpreterPath => SelectedInterpreter?.Path ?? "Выбрать интерпретатор MiniLang";
+    public IReadOnlyList<FluoraInterpreter> Interpreters => _interpreterSettings.Interpreters;
+    public string InterpreterLabel => SelectedInterpreter?.Label ?? "Fluora: не выбран";
+    public string InterpreterPath => SelectedInterpreter?.Path ?? "Выбрать интерпретатор Fluora";
 
     // Пустой ключ хранит выбор интерпретатора для работы без открытой папки проекта.
     private string ProjectKey => ProjectRoots[0].Path ?? "";
@@ -59,7 +59,7 @@ public partial class MainViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(InterpreterLabel), nameof(InterpreterPath))]
-    public partial MiniLangInterpreter? SelectedInterpreter { get; private set; }
+    public partial FluoraInterpreter? SelectedInterpreter { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanRun))]
@@ -96,11 +96,11 @@ public partial class MainViewModel : ViewModelBase
     public async Task AddInterpreterAsync(string path)
     {
         path = Path.GetFullPath(path);
-        var interpreter = new MiniLangInterpreter(path, await MiniLangProcess.ReadLabelAsync(path));
+        var interpreter = new FluoraInterpreter(path, await FluoraProcess.ReadLabelAsync(path));
         SelectInterpreter(interpreter);
     }
 
-    public void SelectInterpreter(MiniLangInterpreter interpreter)
+    public void SelectInterpreter(FluoraInterpreter interpreter)
     {
         var existing = Interpreters.Any(item => InterpreterSettings.PathComparer.Equals(item.Path, interpreter.Path));
         var next = new InterpreterSettings
@@ -136,7 +136,7 @@ public partial class MainViewModel : ViewModelBase
         Status = $"Выполняется {document.Name}…";
         try
         {
-            var result = await MiniLangProcess.ExecuteAsync(
+            var result = await FluoraProcess.ExecuteAsync(
                 interpreter.Path, path, Path.GetDirectoryName(path)!, cancellationToken);
             Output = $"{heading}\n\n{result.StandardOutput}";
             if (!string.IsNullOrEmpty(result.StandardError))
@@ -149,7 +149,7 @@ public partial class MainViewModel : ViewModelBase
         catch (Exception error) when (error is Win32Exception or IOException or UnauthorizedAccessException)
         {
             Output = $"{heading}\n\n{interpreter.Path}\n{error.Message}";
-            Status = "Не удалось запустить MiniLang";
+            Status = "Не удалось запустить Fluora";
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
