@@ -80,7 +80,7 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool IsOutputVisible { get; set; } = true;
 
-    public static EditorDocument CreateExampleDocument() => new("Program.mini", Example + "\n");
+    public static EditorDocument CreateExampleDocument() => new("Program.flu", Example + "\n");
 
     public void OpenProject(string path)
     {

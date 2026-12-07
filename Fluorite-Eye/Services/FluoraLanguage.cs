@@ -12,7 +12,7 @@ namespace Fluorite_Eye.Services;
 
 internal static class FluoraLanguage
 {
-    public const string Extension = ".mini";
+    public const string Extension = ".flu";
 
     internal const string Identifier = "[A-Za-z_][A-Za-z_0-9]*";
     internal const string Number = @"[0-9]+(?:\.[0-9]+)?";
@@ -89,7 +89,7 @@ internal static class FluoraLanguage
     {
         var regexWordStart = SecurityElement.Escape(WordStart);
         using var source = new StringReader($$"""
-            <SyntaxDefinition name="Fluora" extensions=".mini" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
+            <SyntaxDefinition name="Fluora" extensions=".flu" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
                 <Color name="Keyword" foreground="#C3B1FF" />
                 <Color name="String" foreground="#9DDFC1" />
                 <Color name="Number" foreground="#F4C59E" />

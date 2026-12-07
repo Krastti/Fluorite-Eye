@@ -302,7 +302,7 @@ public partial class MainWindow : Window
         ProblemsFile.Text = isMini ? document!.Name : null;
         ProblemsFile.IsVisible = isMini;
         ProblemsStatus.IsVisible = problems.Length == 0;
-        ProblemsStatus.Text = !isMini ? "Откройте файл Fluora (.mini)."
+        ProblemsStatus.Text = !isMini ? "Откройте файл Fluora (.flu)."
             : Editor.IsCheckingSyntax ? "Проверка синтаксиса…"
             : "Синтаксических ошибок нет.";
     }
@@ -591,7 +591,7 @@ public partial class MainWindow : Window
 
         if (!string.Equals(document.Extension, FluoraLanguage.Extension, StringComparison.OrdinalIgnoreCase))
         {
-            viewModel.Status = "Для запуска откройте файл .mini.";
+            viewModel.Status = "Для запуска откройте файл .flu.";
             return;
         }
 
@@ -623,7 +623,7 @@ public partial class MainWindow : Window
         // В диалоге сохранения пользователь мог указать имя с другим расширением.
         if (!string.Equals(document.Extension, FluoraLanguage.Extension, StringComparison.OrdinalIgnoreCase))
         {
-            viewModel.Status = "Для запуска сохраните файл с расширением .mini.";
+            viewModel.Status = "Для запуска сохраните файл с расширением .flu.";
             return;
         }
 

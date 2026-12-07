@@ -2,7 +2,7 @@
 
 ## Правила Fluora
 
-[FluoraLanguage](../Fluorite-Eye/Services/FluoraLanguage.cs) задаёт расширение `.mini`, шаблоны ASCII-идентификаторов и чисел, словарь ключевых слов и определение подсветки AvaloniaEdit. XSHD строится в памяти; отдельного файла грамматики подсветки нет.
+[FluoraLanguage](../Fluorite-Eye/Services/FluoraLanguage.cs) задаёт расширение `.flu`, шаблоны ASCII-идентификаторов и чисел, словарь ключевых слов и определение подсветки AvaloniaEdit. XSHD строится в памяти; отдельного файла грамматики подсветки нет.
 
 `GetSuggestions` выдаёт ключевые слова и имена из объявлений `remember`, `const`, `function`, `struct`, `for` в текущем тексте, устраняя повторы. `IsInsideString` отслеживает кавычки до курсора. `OpensBlock` используется стратегией отступов и проверяет начало блока и наличие `end` вне строк.
 

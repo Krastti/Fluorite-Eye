@@ -23,24 +23,24 @@ select[hidden]{display:none}#download-asset{max-width:100%}
 <body>
 <header><nav class="wrap nav" aria-label="Главная навигация"><a class="brand" href="#" aria-label="Fluorite Eye, главная"><span class="logo" aria-hidden="true">FE</span>Fluorite Eye</a><div class="navlinks"><a href="https://github.com/Krastti/Fluora">Fluora</a><a href="https://github.com/Krastti/Fluorite-Eye">GitHub</a></div><a class="nav-cta" href="https://github.com/Krastti/Fluorite-Eye#readme">Документация</a></nav></header>
 <main>
-<section class="hero"><div class="art" aria-hidden="true"><div class="orbit"></div><div class="shard"></div></div><div class="wrap"><div class="hero-copy"><div class="eyebrow">FLUORITE EYE / IDE ДЛЯ FLUORA</div><h1>Fluorite Eye<br><span>IDE для Fluora.</span></h1>
+<section class="hero"><div class="art" aria-hidden="true"><div class="orbit"></div><div class="shard"></div></div><div class="wrap"><div class="hero-copy"><h1>Fluorite Eye<br><span>IDE для Fluora.</span></h1>
 <p class="intro">Среда разработки для работы с программами на Fluora.</p>
 <div class="download-panel" aria-label="Скачать Fluorite Eye">
 <label for="download-os">Операционная система</label>
 <div class="actions">
-<select id="download-os"><option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux</option></select>
+<select id="download-os"><option value="">Выберите ОС</option><option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux</option></select>
 <select id="download-asset" aria-label="Файл сборки" hidden></select>
 <button class="button" id="download-button" type="button" disabled>Скачать для Windows</button>
 </div>
 <p class="hero-note" id="download-status" role="status">Проверяем последний релиз…</p>
 </div></div>
-<div class="editor" id="editor" role="img" aria-label="Иллюстрация редактора Fluorite Eye с примером кода Fluora"><div class="windowbar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>hello-world — Fluorite Eye</span><span aria-hidden="true">⌘</span></div><div class="editor-body"><div class="sidebar"><strong>PROJECT</strong><div>⌄ hello-world</div><div class="file active"><em>м</em> main.mini</div><div class="file">◇ README.md</div></div><div class="code-area"><div class="tabs"><div class="tab selected">м &nbsp; main.mini</div><div class="tab">README.md</div></div><pre class="code"><code><span class="code-line comment">// main.mini</span><span class="code-line"> </span><span class="code-line"><span class="keyword">remember</span> message = <span class="string">"Hello, world!"</span></span><span class="code-line"> </span><span class="code-line"><span class="func">writeText</span>(message)</span><span class="code-line"> </span><span class="code-line comment">// Вывод: Hello, world!</span></code></pre></div></div><div class="status"><span>Fluora</span><span>UTF-8 &nbsp; LF &nbsp; Ln 5, Col 19</span></div></div><p class="caption">Визуальная концепция интерфейса · пример Fluora</p></div></section>
+<div class="editor" id="editor" role="img" aria-label="Иллюстрация редактора Fluorite Eye с примером кода Fluora"><div class="windowbar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>hello-world — Fluorite Eye</span><span aria-hidden="true">⌘</span></div><div class="editor-body"><div class="sidebar"><strong>PROJECT</strong><div>⌄ hello-world</div><div class="file active"><em>м</em> main.flu</div><div class="file">◇ README.md</div></div><div class="code-area"><div class="tabs"><div class="tab selected">м &nbsp; main.flu</div><div class="tab">README.md</div></div><pre class="code"><code><span class="code-line comment">// main.flu</span><span class="code-line"> </span><span class="code-line"><span class="keyword">remember</span> message = <span class="string">"Hello, world!"</span></span><span class="code-line"> </span><span class="code-line"><span class="func">writeText</span>(message)</span><span class="code-line"> </span><span class="code-line comment">// Вывод: Hello, world!</span></code></pre></div></div><div class="status"><span>Fluora</span><span>UTF-8 &nbsp; LF &nbsp; Ln 5, Col 19</span></div></div></div></section>
 <section class="legal" aria-labelledby="legal-title"><div class="wrap">
 <h2 id="legal-title">Лицензия и отказ от гарантий</h2>
 <p>Настоящее программное обеспечение предоставляется «как есть» (AS IS). Автор не даёт никаких гарантий, явных или подразумеваемых, включая гарантии пригодности для конкретной цели. Автор не отвечает за убытки, возникшие в связи с использованием ПО.</p>
 <p>Лицензия: <a href="https://github.com/Krastti/Fluorite-Eye/blob/main/LICENSE">BSD 3-Clause</a>.</p>
 </div></section>
-</main><footer><div class="wrap footer-inner"><span class="brand"><span class="logo" aria-hidden="true">FE</span>Fluorite Eye</span><p>Среда разработки для Fluora</p><a href="https://github.com/Krastti/Fluorite-Eye/releases">История релизов</a></div></footer>
+</main><footer><div class="wrap footer-inner"><span class="brand"><span class="logo" aria-hidden="true">FE</span>Fluorite Eye</span><a href="https://github.com/Krastti/Fluorite-Eye/releases">История релизов</a></div></footer>
 <script>
 const releaseApi = 'https://api.github.com/repos/Krastti/Fluorite-Eye/releases/latest';
 const platforms = {
@@ -56,12 +56,38 @@ let release = null;
 let state = 'loading';
 let matchingAssets = [];
 
+function detectOS(browser) {
+  const platform = browser.userAgentData?.platform || browser.platform || '';
+  const userAgent = browser.userAgent || '';
+  // Мобильным устройствам не предлагаем настольную сборку автоматически.
+  if (/Android|iPhone|iPad|iPod/i.test(userAgent) ||
+      (/Mac/i.test(platform) && browser.maxTouchPoints > 1)) return '';
+  if (/Win/i.test(platform)) return 'windows';
+  if (/Mac/i.test(platform)) return 'macos';
+  if (/Linux/i.test(platform)) return 'linux';
+  if (/Windows/i.test(userAgent)) return 'windows';
+  if (/Macintosh/i.test(userAgent)) return 'macos';
+  if (/Linux/i.test(userAgent)) return 'linux';
+  return '';
+}
+
+osSelect.value = detectOS(navigator);
+
 function selectedAsset() {
   return matchingAssets.find(asset => String(asset.id) === assetSelect.value);
 }
 
 function updateDownload() {
   const platform = platforms[osSelect.value];
+  if (!platform) {
+    matchingAssets = [];
+    assetSelect.replaceChildren();
+    assetSelect.hidden = true;
+    downloadButton.textContent = 'Скачать';
+    downloadButton.disabled = true;
+    downloadStatus.textContent = 'Выберите операционную систему для скачивания.';
+    return;
+  }
   matchingAssets = (release?.assets || []).filter(asset =>
     asset.state === 'uploaded' && platform.extension.test(asset.name) &&
     (platform.pattern.test(asset.name) ||

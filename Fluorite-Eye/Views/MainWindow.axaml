@@ -317,7 +317,7 @@
                                                    Margin="12,7,12,4" TextTrimming="CharacterEllipsis"
                                                    FontSize="12" Foreground="{DynamicResource MutedBrush}" />
                                         <TextBlock x:Name="ProblemsStatus" Grid.Row="1" Margin="12,5"
-                                                   Text="Откройте файл Fluora (.mini)."
+                                                   Text="Откройте файл Fluora (.flu)."
                                                    Foreground="{DynamicResource MutedBrush}" />
                                         <ListBox x:Name="ProblemsList" Grid.Row="1" Background="Transparent"
                                                  IsVisible="False" AutomationProperties.Name="Синтаксические ошибки Fluora"

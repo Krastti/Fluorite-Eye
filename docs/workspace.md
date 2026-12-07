@@ -4,7 +4,7 @@
 
 [MainWindow.axaml](../Fluorite-Eye/Views/MainWindow.axaml) содержит меню, дерево проекта, вкладки документов, редактор, нижнюю панель с выводом и проблемами, строку состояния и стартовую страницу. [MainWindow.axaml.cs](../Fluorite-Eye/Views/MainWindow.axaml.cs) связывает эти элементы с файловыми операциями и событиями редактора.
 
-[MainViewModel](../Fluorite-Eye/ViewModels/MainViewModel.cs) хранит `Documents`, `ProjectRoots`, `ActiveDocument`, выбранный интерпретатор, вывод, статус и признаки видимости панелей/выполнения. CommunityToolkit.Mvvm генерирует уведомления для `[ObservableProperty]` и команду очистки вывода из `[RelayCommand]`. Начальное состояние содержит пример `Program.mini` с `print "Hello world!"` и виртуальный корень «Пример».
+[MainViewModel](../Fluorite-Eye/ViewModels/MainViewModel.cs) хранит `Documents`, `ProjectRoots`, `ActiveDocument`, выбранный интерпретатор, вывод, статус и признаки видимости панелей/выполнения. CommunityToolkit.Mvvm генерирует уведомления для `[ObservableProperty]` и команду очистки вывода из `[RelayCommand]`. Начальное состояние содержит пример `Program.flu` с `print "Hello world!"` и виртуальный корень «Пример».
 
 Окно переключает активный `TextDocument`, обновляет тип файла, положение курсора и диагностику. Длительные файловые сценарии проходят через `RunFileOperationAsync`; признак `_operationInProgress` защищает от пересекающихся операций. При закрытии изменённых документов предлагаются сохранение, закрытие без сохранения и отмена. Закрытие окна проходит такую проверку для всех изменённых вкладок.
 

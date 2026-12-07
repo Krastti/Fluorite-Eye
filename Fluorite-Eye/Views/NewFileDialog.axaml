@@ -7,7 +7,7 @@
     <StackPanel Margin="24" Spacing="16">
         <StackPanel Spacing="6">
             <TextBlock Text="Имя файла" FontWeight="SemiBold" />
-            <TextBox x:Name="FileName" PlaceholderText="Например, Program.mini"
+            <TextBox x:Name="FileName" PlaceholderText="Например, Program.flu"
                      AutomationProperties.Name="Имя файла" />
         </StackPanel>
 

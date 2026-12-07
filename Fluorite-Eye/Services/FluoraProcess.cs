@@ -101,7 +101,7 @@ internal static class FluoraProcess
         var directory = Directory.CreateTempSubdirectory("fluorite-fluora-");
         try
         {
-            var path = Path.Combine(directory.FullName, "check.mini");
+            var path = Path.Combine(directory.FullName, "check.flu");
             var marker = Guid.NewGuid().ToString("N");
             await File.WriteAllTextAsync(path, $"print \"{marker}\"\n", cancellationToken);
             var result = await ExecuteAsync(executable, path, directory.FullName, cancellationToken);
