@@ -582,6 +582,15 @@ public partial class MainWindow : Window
         }
     });
 
+    private async void OnConsoleInputKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && _viewModel is { } viewModel)
+        {
+            e.Handled = true;
+            await viewModel.SendConsoleInputAsync();
+        }
+    }
+
     private async void OnRunCode(object? sender, RoutedEventArgs e)
     {
         if (_operationInProgress || _viewModel is not { CanRun: true, ActiveDocument: { } document } viewModel)

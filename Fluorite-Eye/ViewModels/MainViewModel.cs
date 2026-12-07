@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fluorite_Eye.Models;
@@ -19,6 +20,12 @@ public partial class MainViewModel : ViewModelBase
     private const string Example = """
         print "Hello world!"
         """;
+
+    private StreamWriter? _standardInput;
+    private bool _sendingInput;
+
+    [ObservableProperty]
+    public partial string ConsoleInput { get; set; } = "";
 
     private InterpreterSettings _interpreterSettings = new();
 
@@ -132,17 +139,15 @@ public partial class MainViewModel : ViewModelBase
         IsRunning = true;
         IsOutputVisible = true;
         var heading = $"{interpreter.Label}  •  {document.Name}";
-        Output = heading;
+        Output = heading + "\n\n";
+        ConsoleInput = "";
         Status = $"Выполняется {document.Name}…";
         try
         {
             var result = await FluoraProcess.ExecuteAsync(
-                interpreter.Path, path, Path.GetDirectoryName(path)!, cancellationToken);
-            Output = $"{heading}\n\n{result.StandardOutput}";
-            if (!string.IsNullOrEmpty(result.StandardError))
-            {
-                Output = $"{Output.TrimEnd()}\n\n{result.StandardError}";
-            }
+                interpreter.Path, path, Path.GetDirectoryName(path)!, cancellationToken,
+                inputReady: writer => _standardInput = writer,
+                outputReceived: async text => await Dispatcher.UIThread.InvokeAsync(() => Output += text));
 
             Status = result.ExitCode == 0 ? "Выполнение завершено" : $"Код завершения: {result.ExitCode}";
         }
@@ -157,7 +162,33 @@ public partial class MainViewModel : ViewModelBase
         }
         finally
         {
+            _standardInput = null;
+            ConsoleInput = "";
             IsRunning = false;
+        }
+    }
+
+    public async Task SendConsoleInputAsync()
+    {
+        if (_standardInput is not { } writer || !IsRunning || _sendingInput)
+            return;
+
+        var text = ConsoleInput;
+        ConsoleInput = "";
+        _sendingInput = true;
+        try
+        {
+            Output += text + "\n";
+            await writer.WriteLineAsync(text);
+            await writer.FlushAsync();
+        }
+        catch (Exception error) when (error is IOException or ObjectDisposedException or InvalidOperationException)
+        {
+            Status = $"Не удалось отправить ввод: {error.Message}";
+        }
+        finally
+        {
+            _sendingInput = false;
         }
     }
 

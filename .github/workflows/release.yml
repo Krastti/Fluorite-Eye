@@ -118,6 +118,8 @@ jobs:
         run: |
           (cd artifacts && sha256sum * > SHA256SUMS.txt)
           cat > release-notes.txt <<'NOTES'
+          Interactive console: enter a line below the output and press Enter to send it to readLine. stdout and stderr now appear during execution, including prompts without a newline.
+
           Self-contained builds of Fluorite Eye; installing .NET separately is not required.
 
           - Windows x64: extract the ZIP and run Fluorite-Eye.exe.

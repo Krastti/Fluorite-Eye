@@ -117,7 +117,8 @@ internal static class FluoraProcess
     }
 
     internal static async Task<Result> ExecuteAsync(
-        string executable, string argument, string workingDirectory, CancellationToken cancellationToken)
+        string executable, string argument, string workingDirectory, CancellationToken cancellationToken,
+        Action<StreamWriter>? inputReady = null, Func<string, Task>? outputReceived = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var startInfo = new ProcessStartInfo(executable)
@@ -155,11 +156,14 @@ internal static class FluoraProcess
         });
         try
         {
-            // Закрываем ввод, чтобы скрипт получил конец потока.
-            process.StandardInput.Close();
+            // Проверки версии работают без ввода; при запуске программы поток остаётся открытым.
+            if (inputReady is null)
+                process.StandardInput.Close();
+            else
+                inputReady(process.StandardInput);
             // Читаем вывод и ошибки одновременно, иначе переполненный буфер одного из потоков может остановить процесс.
-            var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
-            var errors = process.StandardError.ReadToEndAsync(cancellationToken);
+            var output = ReadOutputAsync(process.StandardOutput, outputReceived, cancellationToken);
+            var errors = ReadOutputAsync(process.StandardError, outputReceived, cancellationToken);
             await Task.WhenAll(output, errors, process.WaitForExitAsync(cancellationToken));
             cancellationToken.ThrowIfCancellationRequested();
             return new Result(process.ExitCode, await output, await errors);
@@ -174,6 +178,22 @@ internal static class FluoraProcess
             await process.WaitForExitAsync();
             throw;
         }
+    }
+
+    private static async Task<string> ReadOutputAsync(
+        StreamReader reader, Func<string, Task>? received, CancellationToken cancellationToken)
+    {
+        var result = new System.Text.StringBuilder();
+        var buffer = new char[4096];
+        int count;
+        while ((count = await reader.ReadAsync(buffer.AsMemory(), cancellationToken)) != 0)
+        {
+            var text = new string(buffer, 0, count);
+            result.Append(text);
+            if (received is not null)
+                await received(text);
+        }
+        return result.ToString();
     }
 
     internal sealed record Result(int ExitCode, string StandardOutput, string StandardError);

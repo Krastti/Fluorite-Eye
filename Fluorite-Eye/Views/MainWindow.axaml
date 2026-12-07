@@ -303,12 +303,19 @@
                     <Grid>
                         <TabControl SelectedIndex="0" Margin="5,0,5,5">
                             <TabItem x:Name="OutputTab" Header="Вывод">
-                                <TextBox Text="{Binding Output, Mode=OneWay}"
-                                         PlaceholderText="Здесь появится вывод пробного запуска."
-                                         AcceptsReturn="True" IsReadOnly="True" TextWrapping="NoWrap"
-                                         Padding="13,8" BorderThickness="0" CornerRadius="7" FontFamily="monospace" FontSize="13"
-                                         ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                         Background="{DynamicResource EditorBrush}" Foreground="{DynamicResource TextBrush}" />
+                                <Grid RowDefinitions="*,Auto">
+                                    <TextBox Text="{Binding Output, Mode=OneWay}"
+                                             PlaceholderText="Здесь появится вывод пробного запуска."
+                                             AcceptsReturn="True" IsReadOnly="True" TextWrapping="NoWrap"
+                                             Padding="13,8" BorderThickness="0" CornerRadius="7" FontFamily="monospace" FontSize="13"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                             Background="{DynamicResource EditorBrush}" Foreground="{DynamicResource TextBrush}" />
+                                <TextBox Grid.Row="1" Text="{Binding ConsoleInput, Mode=TwoWay}"
+                                         IsEnabled="{Binding IsRunning}" KeyDown="OnConsoleInputKeyDown"
+                                         PlaceholderText="Ввод для программы — Enter для отправки"
+                                         AutomationProperties.Name="Ввод в консоль"
+                                         FontFamily="monospace" FontSize="13" Margin="0,4,0,0" />
+                                </Grid>
                             </TabItem>
                             <TabItem x:Name="ProblemsTab" Header="Проблемы">
                                 <Border Background="{DynamicResource EditorBrush}" CornerRadius="7">
