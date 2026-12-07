@@ -27,6 +27,7 @@ select[hidden]{display:none}#download-asset{max-width:100%}
 <p class="intro">Среда разработки для работы с программами на Fluora.</p>
 <div class="download-panel" aria-label="Скачать Fluorite Eye">
 <div class="actions">
+<select id="download-os" aria-label="Операционная система"><option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux</option></select>
 <select id="download-asset" aria-label="Файл сборки" hidden></select>
 <button class="button" id="download-button" type="button" disabled>Скачать</button>
 </div>
@@ -46,6 +47,7 @@ const platforms = {
   macos: { label: 'macOS', pattern: /(?:^|[-_. ])(?:macos|osx|darwin|mac)(?:[-_. ]|$)/i, extension: /\.(dmg|pkg|zip|tar\.gz)$/i },
   linux: { label: 'Linux', pattern: /(?:^|[-_. ])linux(?:[-_. ]|$)/i, extension: /\.(appimage|deb|rpm|zip|tar\.gz|tar\.xz)$/i }
 };
+const osSelect = document.querySelector('#download-os');
 const assetSelect = document.querySelector('#download-asset');
 const downloadButton = document.querySelector('#download-button');
 const downloadStatus = document.querySelector('#download-status');
@@ -68,29 +70,20 @@ function detectOS(browser) {
   return '';
 }
 
-const detectedOS = detectOS(navigator);
+osSelect.value = detectOS(navigator) || 'windows';
 
 function selectedAsset() {
   return matchingAssets.find(asset => String(asset.id) === assetSelect.value);
 }
 
 function updateDownload() {
-  const platform = platforms[detectedOS];
-  if (!platform) {
-    matchingAssets = [];
-    assetSelect.replaceChildren();
-    assetSelect.hidden = true;
-    downloadButton.textContent = 'Открыть релизы';
-    downloadButton.disabled = false;
-    downloadStatus.textContent = 'Не удалось определить поддерживаемую ОС.';
-    return;
-  }
+  const platform = platforms[osSelect.value];
   matchingAssets = (release?.assets || []).filter(asset =>
     asset.state === 'uploaded' && platform.extension.test(asset.name) &&
     (platform.pattern.test(asset.name) ||
-      (detectedOS === 'windows' && /\.(exe|msi)$/i.test(asset.name)) ||
-      (detectedOS === 'macos' && /\.(dmg|pkg)$/i.test(asset.name)) ||
-      (detectedOS === 'linux' && /\.(appimage|deb|rpm)$/i.test(asset.name))) &&
+      (osSelect.value === 'windows' && /\.(exe|msi)$/i.test(asset.name)) ||
+      (osSelect.value === 'macos' && /\.(dmg|pkg)$/i.test(asset.name)) ||
+      (osSelect.value === 'linux' && /\.(appimage|deb|rpm)$/i.test(asset.name))) &&
     asset.browser_download_url?.startsWith('https://github.com/Krastti/Fluorite-Eye/releases/download/'));
   assetSelect.replaceChildren(...matchingAssets.map(asset => {
     const option = document.createElement('option');
@@ -136,15 +129,12 @@ async function loadLatestRelease() {
   }
 }
 
+osSelect.addEventListener('change', updateDownload);
 assetSelect.addEventListener('change', () => {
   const asset = selectedAsset();
   if (asset) downloadStatus.textContent = `${release.tag_name} · ${asset.name}`;
 });
 downloadButton.addEventListener('click', () => {
-  if (!detectedOS) {
-    window.location.assign('https://github.com/Krastti/Fluorite-Eye/releases');
-    return;
-  }
   if (state === 'error') { loadLatestRelease(); return; }
   const asset = selectedAsset();
   if (state === 'ready' && asset) window.location.assign(asset.browser_download_url);
