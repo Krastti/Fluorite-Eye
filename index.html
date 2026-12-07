@@ -17,6 +17,7 @@ select:focus-visible{outline:2px solid #b69aff;outline-offset:5px}
 .button:disabled{opacity:.55;cursor:not-allowed;transform:none;background:#f3f1fa}
 @media(max-width:600px){h1{font-size:44px;letter-spacing:-2px}.download-panel .actions{align-items:stretch;flex-direction:column}.download-panel .button{width:100%}.hero{padding-bottom:40px}}
 select[hidden]{display:none}#download-asset{max-width:100%}
+.legal{border-top:1px solid var(--line);padding:32px 0;color:#b9b7c8;font-size:14px;line-height:1.7}.legal h2{color:#f6f5fa;font-size:20px;margin:0 0 12px}.legal p{margin:0 0 12px}.legal a{color:#c6b5f5;text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -34,6 +35,11 @@ select[hidden]{display:none}#download-asset{max-width:100%}
 <p class="hero-note" id="download-status" role="status">Проверяем последний релиз…</p>
 </div></div>
 <div class="editor" id="editor" role="img" aria-label="Иллюстрация редактора Fluorite Eye с примером кода MiniLang"><div class="windowbar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>hello-world — Fluorite Eye</span><span aria-hidden="true">⌘</span></div><div class="editor-body"><div class="sidebar"><strong>PROJECT</strong><div>⌄ hello-world</div><div class="file active"><em>м</em> main.mini</div><div class="file">◇ README.md</div></div><div class="code-area"><div class="tabs"><div class="tab selected">м &nbsp; main.mini</div><div class="tab">README.md</div></div><pre class="code"><code><span class="code-line comment">// main.mini</span><span class="code-line"> </span><span class="code-line"><span class="keyword">remember</span> message = <span class="string">"Hello, world!"</span></span><span class="code-line"> </span><span class="code-line"><span class="func">writeText</span>(message)</span><span class="code-line"> </span><span class="code-line comment">// Вывод: Hello, world!</span></code></pre></div></div><div class="status"><span>MiniLang</span><span>UTF-8 &nbsp; LF &nbsp; Ln 5, Col 19</span></div></div><p class="caption">Визуальная концепция интерфейса · пример MiniLang</p></div></section>
+<section class="legal" aria-labelledby="legal-title"><div class="wrap">
+<h2 id="legal-title">Лицензия и отказ от гарантий</h2>
+<p>Настоящее программное обеспечение предоставляется «как есть» (AS IS). Автор не даёт никаких гарантий, явных или подразумеваемых, включая гарантии пригодности для конкретной цели. Автор не отвечает за убытки, возникшие в связи с использованием ПО.</p>
+<p>Лицензия: <a href="https://github.com/Krastti/Fluorite-Eye/blob/main/LICENSE">BSD 3-Clause</a>.</p>
+</div></section>
 </main><footer><div class="wrap footer-inner"><span class="brand"><span class="logo" aria-hidden="true">FE</span>Fluorite Eye</span><p>Среда разработки для MiniLang</p><a href="https://github.com/Krastti/Fluorite-Eye/releases">История релизов</a></div></footer>
 <script>
 const releaseApi = 'https://api.github.com/repos/Krastti/Fluorite-Eye/releases/latest';
